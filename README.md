@@ -326,6 +326,16 @@ invented citation, unsupported claim, a claim assembled from scattered evidence
 words, structured facts, no-model and offline-stub modes, and one end-to-end turn
 through the agent with a deliberately lying model.
 
+`python3 -m app.llm_check` makes one call and prints either the model's text or
+the provider's own error — use it before blaming the agent's answers on the agent.
+
+**How conservative the check is, measured:** across the six question sets, with
+the offline stub standing in for a model, 63 of 86 policy rewrites were accepted
+and 23 fell back to the template (73% pass). Most rejections are the stub's
+clumsy phrasing rather than a wrong fact, which is the expected cost of a check
+that would rather fall back than guess — a real model's acceptance rate is the
+number that matters, and it needs a real key.
+
 **What is not measured here:** the quality gain. This sandbox has no provider key,
 so the numbers above were produced with the offline stub (`HNP_LLM=stub`), which
 proves the plumbing and the check, not the writing. Point a key at it and run

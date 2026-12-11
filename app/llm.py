@@ -19,7 +19,7 @@ Providers (first one whose key is present wins):
 
     ANTHROPIC_API_KEY   -> messages API, model from HNP_LLM_MODEL (default claude-sonnet-4-5)
     OPENAI_API_KEY      -> chat completions, model from HNP_LLM_MODEL (default gpt-4.1-mini)
-    OPENAI_BASE_URL     -> point the OpenAI client at any compatible endpoint
+    HNP_LLM_BASE_URL    -> point either client at a compatible endpoint (a proxy)
 
 Switches:
 
@@ -38,6 +38,7 @@ import urllib.error
 import urllib.request
 
 TIMEOUT = 20.0
+LAST_ERROR = ""   # the last provider error, for the trace and for `python3 -m app.llm_check`
 
 SYSTEM = (
     "You rewrite a support answer for a store's customer-support agent. "
@@ -74,6 +75,19 @@ def available() -> bool:
     return bool(provider())
 
 
+def _base(which: str) -> str:
+    """Endpoint for a provider.
+
+    Deliberately *not* the ambient OPENAI_BASE_URL: sandboxes and other tools set
+    that for their own gateways, and inheriting it silently sends a customer's key
+    to the wrong host. A proxy is configured explicitly, for this app.
+    """
+    override = os.environ.get("HNP_LLM_BASE_URL")
+    if override:
+        return override.rstrip("/")
+    return "https://api.anthropic.com" if which == "anthropic" else "https://api.openai.com/v1"
+
+
 def _post(url: str, payload: dict, headers: dict) -> dict:
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=data, method="POST")
@@ -106,7 +120,7 @@ def complete(question: str, draft: str, evidence: list[tuple[str, str]]) -> str 
     try:
         if p == "anthropic":
             out = _post(
-                os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com") + "/v1/messages",
+                _base("anthropic") + "/v1/messages",
                 {"model": model, "max_tokens": 400, "system": SYSTEM,
                  "messages": [{"role": "user", "content": prompt}]},
                 {"x-api-key": os.environ["ANTHROPIC_API_KEY"],
@@ -115,14 +129,21 @@ def complete(question: str, draft: str, evidence: list[tuple[str, str]]) -> str 
             text = "".join(p.get("text", "") for p in parts if p.get("type") == "text")
             return text.strip() or None
         out = _post(
-            (os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
-            + "/chat/completions",
+            _base("openai") + "/chat/completions",
             {"model": model, "max_tokens": 400, "temperature": 0.2,
              "messages": [{"role": "system", "content": SYSTEM},
                           {"role": "user", "content": prompt}]},
             {"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"]})
         return ((out.get("choices") or [{}])[0].get("message", {}).get("content") or "").strip() or None
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, KeyError):
+    except urllib.error.HTTPError as e:
+        try:
+            detail = e.read().decode("utf-8", "replace")[:300]
+        except Exception:
+            detail = ""
+        globals()["LAST_ERROR"] = f"HTTP {e.code}: {detail}"
+        return None
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as e:
+        globals()["LAST_ERROR"] = f"{type(e).__name__}: {e}"
         return None
 
 
