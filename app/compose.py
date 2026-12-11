@@ -258,6 +258,9 @@ def clarify_question(kind: str, detail: dict | None = None) -> str:
     if kind == "email":
         return (f"To open order {detail.get('order_id', '')} I need to confirm it's yours — "
                 f"what's the email address used on the order?")
+    if kind == "email_other":
+        return (f"That order isn't on the email verified earlier in this chat. What email was "
+                f"{detail.get('order_id', 'the order')} placed with?")
     if kind == "order_not_found":
         return (f"I can't find an order with the number {detail.get('order_id')}. Can you check "
                 f"the order number on your confirmation email? It looks like ORD-1234.")

@@ -22,6 +22,7 @@ sys.path.insert(0, ROOT)
 
 from app.agent import Agent, Session  # noqa: E402
 from app.tools import OrderService    # noqa: E402
+from web import tickets               # noqa: E402
 
 SESSIONS: dict[str, Session] = {}
 LOCK = threading.Lock()
@@ -68,6 +69,17 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(page)
             return
+        if self.path in ("/tickets", "/tickets/"):
+            with open(os.path.join(HERE, "tickets.html"), "rb") as fh:
+                page = fh.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(page)))
+            self.end_headers()
+            self.wfile.write(page)
+            return
+        if self.path == "/api/tickets":
+            return self._json(200, {"tickets": tickets.all_tickets(), **tickets.counts()})
         if self.path == "/api/health":
             return self._json(200, {"ok": True, "orders": AGENT.svc.base_url})
         return self._json(404, {"error": "not found"})
@@ -78,6 +90,17 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 SESSIONS[sid] = Session()
             return self._json(200, {"ok": True}, sid)
+        if self.path == "/api/tickets/resolve":
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                payload = json.loads(self.rfile.read(length) or b"{}")
+            except (ValueError, json.JSONDecodeError):
+                return self._json(400, {"error": "invalid json"}, sid)
+            out = tickets.resolve(str(payload.get("id") or ""), str(payload.get("note") or ""),
+                                  actor=str(payload.get("actor") or "support"))
+            if not out:
+                return self._json(404, {"error": "no such ticket"}, sid)
+            return self._json(200, {"ok": True, "ticket": out}, sid)
         if self.path != "/api/chat":
             return self._json(404, {"error": "not found"}, sid)
         try:
@@ -90,6 +113,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": "empty message"}, sid)
         turn = AGENT.handle(message, session)
         tr = turn.trace
+        ticket = None
+        if turn.kind == "escalate" and turn.handoff:
+            history = [{"who": who, "text": text} for who, text in session.history][-6:]
+            ticket = tickets.file_ticket(turn.handoff, message, sid, history)
         return self._json(200, {
             "kind": turn.kind,
             "reason": turn.reason,
@@ -97,6 +124,7 @@ class Handler(BaseHTTPRequestHandler):
             "confidence": turn.confidence,
             "citations": turn.citations,
             "handoff": turn.handoff,
+            "ticket": ticket,
             "debug": {
                 "intent": tr.get("route", {}).get("intent"),
                 "checks": tr.get("checks", []),

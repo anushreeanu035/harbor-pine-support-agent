@@ -112,6 +112,7 @@ class Session:
     turns: list = field(default_factory=list)
     known_order: str | None = None
     known_email: str | None = None
+    verified: dict = field(default_factory=dict)   # order id -> email proven in this chat
     pending: str | None = None          # what we asked for last time
     pending_intent: str | None = None   # which flow to resume when it arrives
     pending_detail: dict = field(default_factory=dict)
@@ -311,6 +312,10 @@ class Agent:
         if resumed:
             s.pending = None
 
+        if (ent["emails"] and not ent["order_ids"] and s.known_order
+                and intent in {"out_of_scope", "greeting", "policy_question"}):
+            tr["checks"].append("email given without an order number: verifying the order on file")
+            intent = "order_status"
         if intent == "greeting":
             # "Hi, I'm his wife and he ordered ORD-1007" is not a greeting
             if ent["order_ids"] or ent["emails"]:
@@ -404,9 +409,27 @@ class Agent:
                                ("id", "status", "total", "payment_method", "shipping_method",
                                 "placed_at", "eta_date", "tracking")}
         tr["data"]["items"] = [(i["sku"], i["qty"]) for i in order.get("items", [])]
+        # the email this chat has proven for this order, else the one just given
+        candidate = s.verified.get(order_id) or s.known_email
+        if (order.get("customer_email") or "").lower() == (candidate or "").lower():
+            s.verified[order_id] = candidate
 
         # verification: order number alone is never enough
-        if (order.get("customer_email") or "").lower() != (s.known_email or "").lower():
+        candidate = s.verified.get(order_id) or s.known_email
+        if (order.get("customer_email") or "").lower() != (candidate or "").lower():
+            # an email verified for a *different* order is not proof about this one, and
+            # it is not fraud either: ask for this order's email instead of handing over
+            if (s.verified and order_id not in s.verified
+                    and not tr.get("entities", {}).get("emails")):
+                tr["checks"].append(
+                    f"the email verified earlier in this chat is not on {order_id}: "
+                    f"asking for this order's email")
+                s.pending = "email"
+                s.pending_detail = {"order_id": order_id}
+                return None, Turn(
+                    CLARIFY,
+                    compose.clarify_question("email_other", {"order_id": order_id}),
+                    reason="need_email", confidence=0.3)
             tr["checks"].append("email does not match the email on the order")
             s.failed["verification"] += 1
             return None, self._escalate(

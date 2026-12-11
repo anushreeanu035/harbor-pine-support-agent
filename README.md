@@ -289,6 +289,17 @@ be read without re-running.
 
 ---
 
+## The handover queue
+
+Every escalation is filed as a ticket, not just spoken: open `/tickets` on the running app
+(or click **Handover queue** in the chat header). Each row carries the priority, the reason,
+what the agent checked, what the customer asked for, the recommended next action and the
+reply the customer already saw — and a person closes it with a note, which is appended to
+`data/tickets.jsonl`. The file is deliberately simple: on a platform with an ephemeral disk it
+resets on deploy, and replacing the three functions in `web/tickets.py` with a helpdesk call is
+the production step. This is the half of the brief that is easy to skip: an agent that
+escalates into nothing has not escalated.
+
 ## Share it: a link for a reviewer
 
 - **The code**: the repository is public — `https://github.com/anushreeanu035/harbor-pine-support-agent`.
