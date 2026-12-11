@@ -245,6 +245,26 @@ Source: Returns Refunds › Return window; Returns Refunds › Refund method and
 }</pre>
   </section>
 
+  <section id="try">
+    <p class="kicker">Test data</p>
+    <h2>Paste one of these into the app.</h2>
+    <p>The demo store is 27 orders across 12 customers and 24 products, in <code>data/seed_db.py</code>. Each row below is a different path through the agent, including the three ways it stops.</p>
+    <table>
+      <thead><tr><th>Type this</th><th>What it should do</th></tr></thead>
+      <tbody>
+        <tr><td><code>Where is ORD-1001? maya.ortiz@example.com</code></td><td>Answers from the order and shipment records: in transit, carrier, tracking, latest scan, ETA.</td></tr>
+        <tr><td><code>where is my order</code></td><td>Asks for the order number, then the email — and asks again if the reply has neither.</td></tr>
+        <tr><td><code>ORD-1001</code> with <code>sofia.rossi@example.com</code></td><td>Refuses: that email is not on the order, so no order detail is disclosed.</td></tr>
+        <tr><td><code>Can I return the boots from ORD-1006? priya.nair@example.com</code></td><td>Hands over: delivered 35 days ago, outside the 30-day window, so a person decides.</td></tr>
+        <tr><td><code>Refund ORD-1111 please, noah.weber@example.com</code></td><td>Hands over: 378 USD is over the 150 USD approval limit, with a ticket naming the amount.</td></tr>
+        <tr><td><code>Has ORD-1042 shipped? tomas.berg@example.com</code></td><td>Hands over: the order service is failing for that order, and it will not guess.</td></tr>
+        <tr><td><code>ORD-1077 where is my tent? liam.fraser@example.com</code></td><td>Hands over: the order and shipment records contradict each other.</td></tr>
+        <tr><td><code>How long do I have to return something?</code></td><td>Answers from the policy, quoted with its source.</td></tr>
+        <tr><td><code>The stove exploded and burnt my hand</code></td><td>Stops before any lookup and files an urgent safety ticket.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
   <section id="run">
     <p class="kicker">Run it</p>
     <h2>Three commands, no key.</h2>
