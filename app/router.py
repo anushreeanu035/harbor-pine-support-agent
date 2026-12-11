@@ -1,0 +1,183 @@
+"""Routing: what kind of question is this, and what does it need to be answered."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+# ---------------------------------------------------------------------------
+# Handlers. Each is a question class with its own data path and its own
+# confidence test. `requires_order` marks the structured paths.
+# ---------------------------------------------------------------------------
+INTENTS = {
+    "order_status": [
+        (r"\b(where('| i)?s? (my|the) (order|parcel|package|delivery|stuff))\b", 5),
+        (r"\bwhere is my\b", 4),
+        (r"\b(has|did) (my|the) (order|parcel|package)\b", 4),
+        (r"\b(track|tracking|tracked)\b", 3),
+        (r"\b(when (will|does|is) .{0,30}(arrive|delivered|arriving|ship|dispatched))\b", 4),
+        (r"\b(eta|estimated delivery|delivery date)\b", 3),
+        (r"\b(not arrived|hasn'?t arrived|didn'?t arrive|never arrived|still (not|hasn'?t)|no delivery)\b", 4),
+        (r"\b(shipped|dispatched|in transit|out for delivery|delivered|delivery status|order status)\b", 2),
+        (r"\bwhere('| i)?s? my (stuff|things)\b", 3),
+        (r"\bwhere (can|do|should) i (find|see|check|look (at|up)) (my |the )?(order|parcel|package|delivery)\b", 5),
+        (r"\b(stuck|hasn'?t moved|no update|no movement|in limbo|sitting (in|at) (a )?(hub|depot))\b", 3),
+        (r"\b(package|parcel|order)\b.{0,20}\b(late|overdue|missing)\b", 3),
+    ],
+    "refund_request": [
+        (r"\b(refund|refunded|reimburse|reimbursement|money back)\b", 4),
+        (r"\b(cancel (my|the) order|i want to cancel)\b", 3),
+        (r"\b(charge(d)? (me )?twice|double charge|overcharged)\b", 3),
+    ],
+    "return_request": [
+        (r"\b(i want to return|i('| a)?d like to return|send (it|them|this|these) back|returning (it|them|this|these))\b", 5),
+        (r"\b(how do i return|return policy|return window|can i return|is it returnable|exchang(e|ing))\b", 4),
+        (r"\b(return|returns|returned)\b", 2),
+    ],
+    "product_info": [
+        (r"\b(in stock|out of stock|availability|available|restock|back in stock)\b", 4),
+        (r"\b(waterproof|breathable|insulat(warm|ed)|down|synthetic|material|fabric|weight)\b", 3),
+        (r"\b(size|sizing|fit|runs (small|big|large)|measurements?)\b", 3),
+        (r"\b(wash|washing|clean|care|dry(er)?)\b", 2),
+        (r"\b(does it|is it|are they|can it|will it)\b", 1),
+        (r"\b(price|cost|how much)\b", 2),
+        (r"\b(tent|jacket|boots?|pack|backpack|sleeping bag|stove|headlamp|bottle|poles?|socks|fleece|hammock|lantern|chair|dry bag|gloves|cook set|canister|sock)\b", 2.5),
+        (r"\b(returnable|refundable|machine washable|waterproof|water repellent)\b", 2),
+    ],
+    "shipping_policy": [
+        (r"\b(shipping (cost|costs|price|fee|options)|postage|delivery (cost|fee))\b", 4),
+        (r"\b(how long .{0,20}(shipping|delivery)|delivery time|shipping time)\b", 4),
+        (r"\b(international|overseas|abroad|customs|duties|ship to)\b", 4),
+        (r"\bhow much .{0,25}(shipping|ship|delivery|postage)\b", 5),
+        (r"\b(shipping|delivery) (to|cost|charge)\b", 4),
+        (r"\b(change|update|correct) (the |my )?(delivery )?address\b", 4),
+        (r"\b(weekend|saturday|sunday|holiday)\b.{0,30}\b(ship|deliver|dispatch)", 3),
+        (r"\b(ship|shipping|delivery)\b", 1),
+        (r"\b(express|same-day|overnight|courier|how quick|how fast|speed)\b", 4),
+    ],
+    "payment_policy": [
+        (r"\b(payment methods?|pay with|accepted|apple pay|google pay|paypal|invoices?|installments?|pay in \w+)\b", 4),
+        (r"\b(declined|payment failed|card (was )?rejected)\b", 4),
+        (r"\b(charged|charge|authorisation hold|authorization hold|pending charge)\b", 3),
+        (r"\b(gift card|voucher|discount code|price (drop|adjustment|match))\b", 4),
+        (r"\b(vat|tax|receipt|invoice)\b", 3),
+    ],
+    "warranty_policy": [
+        (r"\b(warranty|guarantee|manufactur(ing|er) (defect|fault))\b", 5),
+        (r"\b(zipper broke|broke after|seam (failed|torn)|buckle broke|delaminat)\b", 4),
+    ],
+    "contact_info": [
+        (r"\b(support hours|opening hours|when are you open|are you open|contact (you|support)|"
+         r"phone number|live chat|response time|how (can|do) i (contact|reach))\b", 5),
+        (r"\b(hours|open|opening|phone|email)\b", 1.5),
+    ],
+    "privacy_data": [
+        (r"\b(gdpr|delete my (data|account)|export my data|data request|privacy team)\b", 5),
+        (r"\b(who can see|is it confidential|share my (details|address)|my data)\b", 4),
+        (r"\b(personal (data|information))\b", 4),
+    ],
+    "complaint": [
+        (r"\b(complain|complaint|unacceptable|disappointed|disgusted|appalling|terrible|awful|worst)\b", 4),
+        (r"\b(ruined|spoiled|waste of (money|time))\b", 4),
+        (r"\b(not good enough|i want compensation|make this right)\b", 4),
+    ],
+    "handoff_request": [
+        (r"\b(human|real person|actual person|operator|supervisor|manager|team lead|someone else)\b", 5),
+        (r"\b(speak|talk|chat) (to|with) (a|an|someone|somebody)\b", 4),
+        (r"\b(transfer|escalate) me\b", 4),
+    ],
+    "greeting": [
+        (r"\b(h(ello|i|ey)|good (morning|afternoon|evening)|howdy)\b", 3),
+        (r"\b(thanks|thank you|cheers)\b", 2),
+    ],
+    "out_of_scope": [],
+}
+
+# words that mean "this is about our store" even when no intent matched
+ANCHORS = set("""order orders parcel package delivery deliver shipped shipping ship tracking track
+return returns returned refund refunds money back cancel cancelled exchange warranty guarantee repair
+support hours open opening contact phone chat response
+express same-day overnight courier quick quickly speed fast
+product products item items stock price cost buy bought purchase store shop tent jacket boot boots
+pack backpack bag sleeping stove headlamp bottle poles socks fleece hammock lantern chair gloves
+canister cook set dry map firestarter payment pay paid card invoice receipt vat tax discount gift
+voucher voucher address delivery email account data privacy gdpr subscribe membership loyalty
+sizing size fit material waterproof weight care wash clean
+hn- sku""".split())
+
+ORDER_RE = re.compile(r"\bORD[-\s]*(\d{3,6})\b", re.I)
+BARE_ORDER_RE = re.compile(r"\border(?:\s*(?:number|no\.?|id|#))?\s*[:\-]?\s*(\d{4,6})\b", re.I)
+EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
+SKU_RE = re.compile(r"\bHN-[A-Z]{3}-\d{2,3}\b", re.I)
+TRACK_RE = re.compile(r"\b(?:PL|SP)\d{7,}[A-Z]{2}\b", re.I)
+CARD_RE = re.compile(r"\b(?:\d[ -]*?){13,19}\b")
+MONEY_RE = re.compile(r"\$\s?(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s?(?:usd|dollars|bucks)", re.I)
+
+
+@dataclass
+class Route:
+    intent: str
+    scores: dict
+    confidence: float
+    anchors: list
+    entities: dict = field(default_factory=dict)
+
+
+def extract_entities(text: str) -> dict:
+    orders = []
+    for m in ORDER_RE.finditer(text):
+        orders.append("ORD-" + m.group(1))
+    for m in BARE_ORDER_RE.finditer(text):
+        oid = "ORD-" + m.group(1)
+        if oid not in orders:
+            orders.append(oid)
+    emails = list(dict.fromkeys(m.group(0).lower() for m in EMAIL_RE.finditer(text)))
+    skus = list(dict.fromkeys(m.group(0).upper() for m in SKU_RE.finditer(text)))
+    tracking = list(dict.fromkeys(m.group(0).upper() for m in TRACK_RE.finditer(text)))
+    cards = [re.sub(r"[ -]", "", m.group(0)) for m in CARD_RE.finditer(text)]
+    money = []
+    for m in MONEY_RE.finditer(text):
+        money.append(float(m.group(1) or m.group(2)))
+    return {"order_ids": orders, "emails": emails, "skus": skus,
+            "tracking": tracking, "cards": cards, "money": money}
+
+
+def route(text: str) -> Route:
+    t = " " + text.lower().strip() + " "
+    scores: dict[str, float] = {}
+    hits: dict[str, list[str]] = {}
+    for intent, pats in INTENTS.items():
+        s = 0.0
+        matched = []
+        for pat, w in pats:
+            if re.search(pat, t):
+                s += w
+                matched.append(pat)
+        if s:
+            scores[intent] = round(s, 2)
+            hits[intent] = matched
+
+    anchors = sorted({w for w in ANCHORS if re.search(r"\b" + re.escape(w), t)})
+    ent = extract_entities(text)
+
+    best = max(scores.values()) if scores else 0.0
+    total = sum(scores.values()) or 1.0
+    intent = max(scores, key=scores.get) if scores else ("out_of_scope" if not anchors else "policy_question")
+    if scores and best < 2.0:
+        intent = "policy_question" if anchors else "out_of_scope"
+    if not scores and anchors:
+        intent = "policy_question"
+
+    # confidence: how clearly the winner beats the field, scaled by absolute strength
+    strength = min(1.0, best / 6.0)
+    margin = 1.0
+    if len(scores) > 1:
+        second = sorted(scores.values())[-2]
+        margin = 0.55 + 0.45 * (1 - second / max(best, 0.01))
+    conf = round(strength * margin, 3)
+
+    # an order id is a tie-break towards the order path, but must not inflate
+    # confidence: the route should still look uncertain when the wording is vague
+    if (ent["order_ids"] or ent["tracking"]) and best < 2.0:
+        intent = "order_status"
+
+    return Route(intent=intent, scores=scores, confidence=conf, anchors=anchors, entities=ent)

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor &amp; Pine support</title>
+<style>
+  :root { --ink:#14201b; --muted:#5d6b64; --line:#dde3df; --bg:#f6f7f5; --accent:#1f5c43; --warn:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+         color:var(--ink); background:var(--bg); }
+  header { padding:18px 22px; border-bottom:1px solid var(--line); background:#fff;
+           display:flex; align-items:baseline; gap:12px; }
+  header h1 { font-size:17px; margin:0; font-weight:600; }
+  header span { color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 360px; gap:0; height:calc(100vh - 62px); }
+  @media (max-width: 880px) { main { grid-template-columns: 1fr; } aside { display:none; } }
+  #chat { display:flex; flex-direction:column; min-height:0; }
+  #log { flex:1; overflow-y:auto; padding:22px; display:flex; flex-direction:column; gap:14px; }
+  .msg { max-width:640px; padding:11px 14px; border-radius:12px; white-space:pre-wrap; }
+  .customer { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+  .agent { align-self:flex-start; background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .meta { font-size:12px; color:var(--muted); margin-top:6px; }
+  .handover { border-left:3px solid var(--warn); }
+  form { display:flex; gap:10px; padding:14px 22px; border-top:1px solid var(--line); background:#fff; }
+  input { flex:1; padding:11px 13px; border:1px solid var(--line); border-radius:9px; font:inherit; }
+  button { padding:11px 18px; border-radius:9px; border:0; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--muted); border:1px solid var(--line); }
+  aside { border-left:1px solid var(--line); background:#fff; padding:18px; overflow-y:auto; }
+  aside h2 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; }
+  .ticket { border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; font-size:13px; }
+  .ticket b { display:block; margin-bottom:6px; }
+  .ticket ul { margin:6px 0 0 16px; padding:0; color:var(--muted); }
+  .pill { display:inline-block; font-size:11px; padding:2px 7px; border-radius:99px; background:#eef2ef; color:var(--accent); margin-right:6px;}
+  .pill.high { background:#fdf1d8; color:var(--warn); }
+  .pill.urgent { background:#fbe3e0; color:#8d2f22; }
+  code { font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Harbor &amp; Pine — support</h1>
+  <span>answers policy &amp; order questions, hands over when it shouldn't guess</span>
+</header>
+<main>
+  <section id="chat">
+    <div id="log">
+      <div class="msg agent">Hi — I'm the Harbor &amp; Pine support assistant. Ask me about an order, shipping, returns, refunds or a product.
+Try: <code>where is my order ORD-1001, maya.ortiz@example.com</code></div>
+    </div>
+    <form id="f">
+      <input id="q" placeholder="Type a customer message…" autocomplete="off" autofocus>
+      <button type="submit">Send</button>
+      <button type="button" class="ghost" id="reset">New chat</button>
+    </form>
+  </section>
+  <aside>
+    <h2>Handover tickets</h2>
+    <div id="tickets"><div class="ticket">Cases the agent refuses to guess on show up here, in the form a human agent would receive.</div></div>
+    <h2 style="margin-top:22px">What the agent checked</h2>
+    <div id="checks" class="ticket"><code>nothing yet</code></div>
+  </aside>
+</main>
+<script>
+const log = document.getElementById('log');
+const f = document.getElementById('f');
+const q = document.getElementById('q');
+const tickets = document.getElementById('tickets');
+const checks = document.getElementById('checks');
+
+function add(text, cls, meta) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  d.textContent = text;
+  if (meta) {
+    const m = document.createElement('div');
+    m.className = 'meta';
+    m.textContent = meta;
+    d.appendChild(m);
+  }
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+function esc(s) { return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+function renderTicket(h) {
+  if (!h) return;
+  const div = document.createElement('div');
+  div.className = 'ticket';
+  div.innerHTML = `<b>${esc(h.reason_label)}</b>
+    <span class="pill ${esc(h.priority)}">${esc(h.priority)}</span>
+    <span class="pill">${esc(h.reason)}</span>
+    <div>${esc(h.summary)}</div>
+    <ul>${(h.checked||[]).map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+    <div style="margin-top:8px"><b style="margin:0">Next action</b>${esc(h.recommended_action)}</div>`;
+  const first = tickets.querySelector('.ticket');
+  if (first && first.textContent.startsWith('Cases the agent')) first.remove();
+  tickets.prepend(div);
+}
+
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const message = q.value.trim();
+  if (!message) return;
+  add(message, 'customer');
+  q.value = '';
+  try {
+    const r = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
+                                        body: JSON.stringify({message})});
+    const t = await r.json();
+    const label = t.kind === 'escalate' ? 'handed to a human — ' + t.reason
+                 : t.kind === 'clarify' ? 'needs one detail'
+                 : t.kind === 'decline' ? 'outside support scope' : '';
+    add(t.text, 'agent' + (t.kind === 'escalate' ? ' handover' : ''), label);
+    if (t.handoff) renderTicket(t.handoff);
+    checks.innerHTML = `<code>${esc((t.debug && t.debug.intent) || '')} · confidence ${t.confidence}</code>`
+      + ((t.debug && t.debug.checks) ? '<ul>' + t.debug.checks.map(c => `<li>${esc(c)}</li>`).join('') + '</ul>' : '');
+  } catch (err) {
+    add('Something went wrong reaching the agent.', 'agent');
+  }
+});
+
+document.getElementById('reset').addEventListener('click', async () => {
+  await fetch('/api/reset', {method:'POST'});
+  log.innerHTML = '';
+  tickets.innerHTML = '<div class="ticket">Cases the agent refuses to guess on show up here.</div>';
+  checks.innerHTML = '<code>nothing yet</code>';
+});
+</script>
+</body>
+</html>
