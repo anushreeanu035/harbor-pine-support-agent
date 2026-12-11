@@ -17,6 +17,9 @@ INTENTS = {
         (r"\b(when (will|does|is) .{0,30}(arrive|delivered|arriving|ship|dispatched))\b", 4),
         (r"\b(eta|estimated delivery|delivery date)\b", 3),
         (r"\b(not arrived|hasn'?t arrived|didn'?t arrive|never arrived|still (not|hasn'?t)|no delivery)\b", 4),
+        (r"\b(never|didn'?t|did not|hasn'?t|has not|still (not|hasn'?t)) "
+         r"(turned up|shown up|come|arrived|arrive|got (here|delivered))\b", 4),
+        (r"\b(turned up|showed up)\b", 2),
         (r"\b(shipped|dispatched|in transit|out for delivery|delivered|delivery status|order status)\b", 2),
         (r"\bwhere('| i)?s? my (stuff|things)\b", 3),
         (r"\bwhere (can|do|should) i (find|see|check|look (at|up)) (my |the )?(order|parcel|package|delivery)\b", 5),
@@ -29,6 +32,12 @@ INTENTS = {
         (r"\b(charge(d)? (me )?twice|double charge|overcharged)\b", 3),
     ],
     "return_request": [
+        (r"\bhow long (do|does|have|can|will) (i|we|you)? ?(have|get|got|wait)? ?(to |before )?"
+         r"(send|return|take|give|post) .{0,25}\bback\b", 5),
+        (r"\b(send|take|give|post|ship) (it|them|this|these|something|stuff|the \w+) back\b", 4),
+        (r"\b(arrived|came|turned up|delivered|received|is) (here )?"
+         r"(damaged|broken|faulty|defective|cracked|torn|dented|damaged)\b", 5),
+        (r"\b(damaged|faulty|broken|defective) (item|product|on arrival|when it arrived)\b", 4),
         (r"\b(i want to return|i('| a)?d like to return|send (it|them|this|these) back|returning (it|them|this|these))\b", 5),
         (r"\b(how do i return|return policy|return window|can i return|is it returnable|exchang(e|ing))\b", 4),
         (r"\b(return|returns|returned)\b", 2),
@@ -44,6 +53,13 @@ INTENTS = {
         (r"\b(returnable|refundable|machine washable|waterproof|water repellent)\b", 2),
     ],
     "shipping_policy": [
+        (r"\b(charged|charge|cost|costs|price|pay|free|included)\b.{0,30}\b(standard|express|shipping|delivery|postage|dispatch)\b", 4),
+        (r"\bfree (shipping|delivery|postage)\b", 5),
+        (r"\b(ship|ships|shipping|deliver|delivers|delivery|post|send)\b.{0,30}\b"
+         r"(new zealand|australia|canada|japan|switzerland|norway|india|china|brazil|mexico|"
+         r"south africa|united states|usa|america|united kingdom|great britain|england|scotland|"
+         r"wales|ireland|germany|france|spain|italy|netherlands|belgium|austria|poland|sweden|"
+         r"denmark|finland|portugal|greece|turkey|uae|dubai|singapore|hong kong|korea|taiwan)\b", 6),
         (r"\b(shipping (cost|costs|price|fee|options)|postage|delivery (cost|fee))\b", 4),
         (r"\b(how long .{0,20}(shipping|delivery)|delivery time|shipping time)\b", 4),
         (r"\b(international|overseas|abroad|customs|duties|ship to)\b", 4),
@@ -59,6 +75,8 @@ INTENTS = {
         (r"\b(declined|payment failed|card (was )?rejected)\b", 4),
         (r"\b(charged|charge|authorisation hold|authorization hold|pending charge)\b", 3),
         (r"\b(gift card|voucher|discount code|price (drop|adjustment|match))\b", 4),
+        (r"\b(dropped in price|price (dropped|went down|goes down)|drop(ped)? in price|"
+         r"difference (back|refund)|cheaper (now|than|since)|price adjustment)\b", 6),
         (r"\b(vat|tax|receipt|invoice)\b", 3),
     ],
     "warranty_policy": [
@@ -101,6 +119,8 @@ product products item items stock price cost buy bought purchase store shop tent
 pack backpack bag sleeping stove headlamp bottle poles socks fleece hammock lantern chair gloves
 canister cook set dry map firestarter payment pay paid card invoice receipt vat tax discount gift
 voucher voucher address delivery email account data privacy gdpr subscribe membership loyalty
+damaged damage faulty broken defect defective cracked torn dented replacement replace repair
+arrived arrive turn turned posted dispatched receipt
 sizing size fit material waterproof weight care wash clean
 hn- sku""".split())
 

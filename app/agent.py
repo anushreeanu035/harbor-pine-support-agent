@@ -26,7 +26,8 @@ POLICY_GAPS = [
      r"\bamazon\b|\brei\b", "competitor pricing"),
     (r"\binstallments?|pay (it )?(in|over) (three|3|x|\d+ months)|klarna|afterpay|financing|"
      r"payment plan|monthly payments?|split the payment|pay in (two|three|four|\d+)", "payment plans"),
-    (r"\bwholesale|bulk (order|discount)|trade account|b2b\b", "wholesale"),
+    (r"\bwholesale|bulk (order|discount|buy|purchase)|trade (account|price|pricing|terms)|"
+     r"\buk trade\b|reseller|b2b\b|\b\d{2,4} (units|pieces|pairs)\b", "wholesale"),
     (r"\bstudent (discount|rate)|concession|nhs discount|military discount|"
      r"(discount|deal) for (students|teachers|nurses)", "student and group discounts"),
     (r"\bcustom (order|made|sizing)|personalised|personalized|engrav", "custom products"),
@@ -75,6 +76,19 @@ DOC_HINT = {
     "privacy_data": "Privacy",
     "product_info": "Products Faq",
 }
+
+# product questions that the catalogue row cannot answer on its own: the
+# guidance lives in the product FAQ, so quote the sentence with the facts.
+FAQ_ADVICE = [
+    (re.compile(r"\b(between|which) .{0,45}\b(sizes?|medium|large|small|fit|take)\b|"
+                r"\bwhat size\b|\bshould i (take|get|size|order)\b|\bsize up\b|"
+                r"\bruns (small|big|large|tight|loose)\b|\btoo (small|big|large)\b", re.I),
+     "Products Faq", "Sizing", r"between two sizes"),
+    (re.compile(r"\b(back ?orders?|hold (one|it|them|this) for me|when it comes (in|back)|"
+                r"back in stock|restock|out of stock|holds?)\b", re.I),
+     "Products Faq", "Stock and availability", r"backorder"),
+]
+
 
 GENERIC_PRODUCT_WORDS = set("""waterproof breathable insulated down synthetic material fabric weight
 size sizes sizing fit wash washing care clean dry stock available availability price cost much
@@ -215,6 +229,18 @@ class Agent:
             return Turn(DECLINE, compose.decline_out_of_scope(), reason="out_of_scope",
                         confidence=1.0)
 
+        # a topic with no policy behind it is a handover, whatever handler the
+        # wording would otherwise pick (never the nearest paragraph with a shared word)
+        for pat, label in POLICY_GAPS:
+            if re.search(pat, text, re.I) and not ent["order_ids"]:
+                tr["checks"].append(f"known policy gap: {label}")
+                return self._escalate(
+                    s, tr, reason="policy_gap", message=text,
+                    checked=[f"Question is about {label}, which the current policy set does not cover",
+                             "No policy document states an answer; nothing was quoted"],
+                    order_id=s.known_order,
+                    verified="email on file" if s.known_email else "not verified")
+
         r = router.route(text)
         tr["route"] = {"intent": r.intent, "scores": r.scores, "confidence": r.confidence,
                        "anchors": r.anchors}
@@ -263,6 +289,16 @@ class Agent:
         if resumed:
             s.pending = None
 
+        if intent == "greeting":
+            # "Hi, I'm his wife and he ordered ORD-1007" is not a greeting
+            if ent["order_ids"] or ent["emails"]:
+                tr["checks"].append("greeting word ignored: message carries an order reference")
+                intent = "order_status"
+            elif len(tokenize(text)) > 5 or "?" in text:
+                others = {k: v for k, v in r.scores.items() if k != "greeting"}
+                tr["checks"].append("greeting word ignored: message carries a real request")
+                intent = max(others, key=others.get) if others else (
+                    "policy_question" if r.anchors else "out_of_scope")
         if intent == "greeting":
             return Turn(ANSWER, compose.greeting(), confidence=0.9)
         if intent == "handoff_request":
@@ -599,7 +635,7 @@ class Agent:
         chunks = self.index.search(text, k=2)
         conf = self._retrieval_confidence(text, chunks)
         if product:
-            return Turn(ANSWER, compose.product_answer(product, text, chunks),
+            return Turn(ANSWER, compose.product_answer(product, text, chunks) + self._faq_addendum(text),
                         confidence=0.9)
         # no specific product: maybe a general policy question
         wide = self.index.search(text, k=6)
@@ -618,6 +654,16 @@ class Agent:
     # ------------------------------------------------------------------
     # unstructured path: policies
     # ------------------------------------------------------------------
+    def _faq_addendum(self, text: str) -> str:
+        """Quote the product-FAQ sentence when the question is advice, not a spec."""
+        for pat, doc, section, sent in FAQ_ADVICE:
+            if not pat.search(text):
+                continue
+            for c in self.index.chunks:
+                if c.doc == doc and c.section == section and re.search(sent, c.text, re.I):
+                    return f"\n\n{c.text}\n\nSource: {c.citation()}."
+        return ""
+
     def _retrieval_confidence(self, text: str, chunks) -> float:
         if not chunks:
             return 0.0

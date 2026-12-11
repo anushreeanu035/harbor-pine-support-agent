@@ -25,7 +25,22 @@ please thanks thank hi hello hey ok okay just also very much need want get got w
 # domain synonym expansion: query term -> extra terms that mean the same thing
 SYNONYMS = {
     "refund": ["refunds", "refunded", "money", "back", "reimburse", "reimbursement"],
-    "return": ["returns", "returned", "send", "back"],
+    "return": ["returns", "returned", "send", "back", "post", "ship"],
+    "send": ["return", "returned", "back", "post", "ship", "dispatch"],
+    "back": ["return", "returns", "returned", "refund"],
+    "dropped": ["drop", "drops", "price", "adjustment", "cheaper"],
+    "drop": ["dropped", "drops", "price", "adjustment"],
+    "difference": ["adjustment", "refund", "cheaper"],
+    "hear": ["heard", "reply", "respond", "answer", "back"],
+    "quickly": ["quick", "fast", "soon", "minutes", "hours"],
+    "arrives": ["arrived", "arrival", "delivery", "delivered", "receipt", "return"],
+    "arrive": ["arrived", "arrival", "delivery", "delivered", "return"],
+    "charged": ["charge", "cost", "costs", "pay", "paid", "price", "fee"],
+    "charge": ["charged", "cost", "costs", "pay", "price", "fee"],
+    "basket": ["order", "orders", "total"],
+    "dollars": ["usd", "price", "spend"],
+    "deliver": ["delivery", "ship", "shipping", "delivers", "international", "countries"],
+    "deliveries": ["delivery", "international", "countries"],
     "ship": ["shipping", "shipped", "delivery", "deliver", "dispatch", "dispatched", "parcel", "courier"],
     "arrive": ["arrives", "arrived", "arrival", "delivery", "eta"],
     "delayed": ["late", "delay", "delays", "stuck", "overdue"],
@@ -55,6 +70,20 @@ SYNONYMS = {
     "price": ["pricing", "cost", "price", "cheaper", "adjustment"],
     "see": ["share", "shared", "disclose", "visible", "confidential", "privacy", "access"],
     "long": ["days", "time", "how"],
+    "zealand": ["international", "countries", "regions", "outside", "abroad"],
+    "australia": ["international", "countries", "regions"],
+    "canada": ["international", "countries", "regions"],
+    "japan": ["international", "countries", "regions", "abroad"],
+    "china": ["international", "countries", "regions", "abroad"],
+    "india": ["international", "countries", "regions", "abroad"],
+    "brazil": ["international", "countries", "regions", "abroad"],
+    "mexico": ["international", "countries", "regions", "abroad"],
+    "switzerland": ["international", "countries", "regions", "abroad"],
+    "norway": ["international", "countries", "regions", "abroad"],
+    "country": ["countries", "regions", "international"],
+    "countries": ["country", "regions", "international"],
+    "overseas": ["international", "countries"],
+    "abroad": ["international", "countries"],
     "take": ["days", "long", "arrive"],
     "where": ["track", "tracking", "status", "location"],
     "someone": ["agent", "human", "person", "supervisor"],
@@ -204,7 +233,8 @@ class PolicyIndex:
             elif re.search(r"\d+\s*[–-]?\s*(?:\d+\s*[–-]?\s*)?(?:business )?"
                            r"(?:day|week|hour|month|year)s?", text, re.I):
                 bonus += 1.0
-        if re.search(r"\bhow much\b|\bcost\b|\bprice\b|\bwhat does .{0,30} cost\b", q):
+        if re.search(r"\bhow much\b|\bcost\b|\bprice\b|\bcharged?\b|\bfree\b|\bpay\b|"
+                     r"\bwhat does .{0,30} cost\b", q):
             if re.search(r"\d+\.\d{2}|\d+ USD|\d+\s?USD", text):
                 bonus += 1.5
         return bonus

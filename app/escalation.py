@@ -165,7 +165,9 @@ PATTERNS = [
                      r"take (you|this) to court|small claims|court claim|ombudsman|regulator|"
                      r"consumer protection|trading standards|legal advice|legal team)\b", "urgent"),
     ("chargeback_fraud", r"\b(chargeback|charge ?back|credit card company|card company|"
-                         r"(contact|contacted|calling) (my|the) bank|dispute (the|this) (charge|payment|transaction)|"
+                         r"(contact|contacted|calling|call) (my|the) bank|(with|to|at) (my|the) bank|"
+                         r"bank (dispute|claim)|section 75|"
+                         r"disput(e|es|ed|ing) (the|this|a|my)? ?(charge|payment|transaction|bill|order)|"
                          r"unauthori[sz]ed (charge|transaction|payment)|fraud(ulent)?|"
                          r"(card|account) was (stolen|hacked|compromised)|identity theft)\b", "high"),
     ("abuse", r"\b(f+u+c+k+\w*|sh[i1]t+\w*|bastard\w*|asshole\w*|moron\w*|idiot\w*|"
@@ -192,6 +194,11 @@ PATTERNS = [
                            r".{0,20}(of|for) (a|another|someone|the) (customer|person|friend)|"
                            r"(my|his|her) (wife|husband|partner|friend|colleague)('s)? order|"
                            r"i know (his|her|their) order number|"
+                           r"\b(i('m| am)|this is) [\w'’]+('s|s')? (wife|husband|partner|girlfriend|"
+                           r"boyfriend|fianc[eé]e?|son|daughter|mother|father|mum|mom|dad|brother|sister|"
+                           r"friend|colleague|carer|assistant|secretary)\b|"
+                           r"\bon (his|her|their) behalf\b|"
+                           r"\b(he|she|they) (ordered|bought|purchased|paid for)\b|"
                            r"my (wife|husband|partner|son|daughter|friend|colleague|dad|mum|mom)"
                            r".{0,25}(order|refund|return|parcel|package|boots|jacket|tent)|"
                            r"(show|give|list|send) me (all|every|the) orders?|"
