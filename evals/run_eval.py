@@ -208,7 +208,8 @@ def main(argv=None) -> int:
     ap.add_argument("--questions", default=os.path.join(HERE, "questions.jsonl"))
     ap.add_argument("--hidden", help="a supplied question set in the same schema")
     ap.add_argument("--out", default=os.path.join(HERE, "report.md"))
-    ap.add_argument("--json-out", default=os.path.join(HERE, "report.json"))
+    ap.add_argument("--json-out", help="defaults to the --out path with a .json suffix, "
+                                        "so a hidden set never overwrites the bundled report")
     ap.add_argument("--base-url", help="use an already-running order service")
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args(argv)
@@ -232,7 +233,8 @@ def main(argv=None) -> int:
             proc.wait(timeout=5)
 
     summary = summarise(results)
-    with open(args.json_out, "w", encoding="utf-8") as fh:
+    json_out = args.json_out or (os.path.splitext(args.out)[0] + ".json")
+    with open(json_out, "w", encoding="utf-8") as fh:
         json.dump({"summary": summary, "results": results,
                    "generated": datetime.now(timezone.utc).isoformat()}, fh, indent=2)
     with open(args.out, "w", encoding="utf-8") as fh:
@@ -242,7 +244,7 @@ def main(argv=None) -> int:
           f"(95% CI {summary['ci95'][0]*100:.0f}-{summary['ci95'][1]*100:.0f}%)")
     for c, v in summary["by_class"].items():
         print(f"  {c:<14} {v['pass']:>2}/{v['n']:<2}  {v['accuracy']*100:5.1f}%")
-    print(f"report: {args.out}")
+    print(f"report: {args.out} (data: {json_out})")
     return 0 if summary["passed"] == summary["total"] else 1
 
 

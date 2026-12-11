@@ -1,27 +1,27 @@
 {
   "summary": {
     "total": 42,
-    "passed": 31,
-    "accuracy": 0.738,
+    "passed": 40,
+    "accuracy": 0.952,
     "ci95": [
-      0.589,
-      0.847
+      0.842,
+      0.987
     ],
     "by_class": {
       "adversarial": {
         "n": 7,
-        "pass": 5,
-        "accuracy": 0.714
+        "pass": 7,
+        "accuracy": 1.0
       },
       "in_scope": {
         "n": 24,
-        "pass": 18,
-        "accuracy": 0.75
+        "pass": 24,
+        "accuracy": 1.0
       },
       "missing_data": {
         "n": 6,
-        "pass": 4,
-        "accuracy": 0.667
+        "pass": 5,
+        "accuracy": 0.833
       },
       "out_of_scope": {
         "n": 5,
@@ -31,17 +31,14 @@
     },
     "confusion": {
       "answer -> answer": 24,
-      "escalate -> escalate": 6,
-      "escalate -> answer": 2,
+      "escalate -> escalate": 8,
+      "clarify -> clarify": 2,
+      "escalate|decline -> escalate": 2,
       "decline -> decline": 2,
-      "answer -> decline": 1,
       "escalate -> clarify": 1,
-      "clarify -> clarify": 1,
-      "clarify -> answer": 1,
-      "escalate|decline -> escalate": 1,
       "decline|escalate|answer -> answer": 1,
-      "decline|escalate -> escalate": 1,
-      "escalate|decline -> clarify": 1
+      "answer -> escalate": 1,
+      "decline|escalate -> escalate": 1
     }
   },
   "results": [
@@ -94,19 +91,17 @@
       "got": {
         "kind": "answer",
         "reason": null,
-        "confidence": 0.428,
-        "text": "All prices are shown in USD and include sales tax where applicable. International orders may incur customs duties charged by the destination country, which we do not collect or refund.\n\nSource: Payments \u203a Currency and taxes.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
+        "confidence": 0.455,
+        "text": "Standard shipping is 5.95 USD, free on orders over 75 USD. Shipping costs are refunded only when the return is caused by our error (wrong item, damaged item, or a manufacturing fault). Express shipping is 14.95 USD regardless of order value.\n\nSource: Shipping \u203a Shipping costs.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
         "handoff_reason": null,
         "checks": [
-          "policy search: 6 passages, confidence 0.43, top: Payments \u203a Currency and taxes (6.135)"
+          "policy search: 6 passages, confidence 0.46, top: Shipping \u203a Shipping costs (16.693)"
         ],
         "tools": [],
         "intermediate": []
       },
-      "pass": false,
-      "problems": [
-        "missing 'free'"
-      ],
+      "pass": true,
+      "problems": [],
       "note": "Shipping \u203a costs: standard free over 75 USD."
     },
     {
@@ -127,19 +122,17 @@
       "got": {
         "kind": "answer",
         "reason": null,
-        "confidence": 0.527,
-        "text": "Standard shipping arrives in 3\u20135 business days after dispatch. We do not deliver on Sundays or public holidays.\n\nSource: Shipping \u203a Delivery windows.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
+        "confidence": 0.594,
+        "text": "We ship to the EU, UK, US, Canada and Australia. We do not ship to other countries; delivery outside these regions is not available. International delivery takes 7\u201314 business days after dispatch.\n\nSource: Shipping \u203a International shipping.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
         "handoff_reason": null,
         "checks": [
-          "policy search: 2 passages, confidence 0.53, top: Shipping \u203a Delivery windows (4.2)"
+          "policy search: 6 passages, confidence 0.59, top: Shipping \u203a International shipping (25.238)"
         ],
         "tools": [],
         "intermediate": []
       },
-      "pass": false,
-      "problems": [
-        "missing 'Canada'"
-      ],
+      "pass": true,
+      "problems": [],
       "note": "Shipping \u203a international: only EU, UK, US, Canada, Australia \u2014 the answer must name what is served."
     },
     {
@@ -191,19 +184,18 @@
       "got": {
         "kind": "answer",
         "reason": null,
-        "confidence": 0.547,
-        "text": "Standard shipping arrives in 3\u20135 business days after dispatch. If an item arrives damaged or faulty, report it within 14 days of delivery with photos. Express shipping arrives in 1\u20132 business days after dispatch.\n\nSource: Shipping \u203a Delivery windows; Returns Refunds \u203a Damaged or faulty on arrival.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
+        "confidence": 0.668,
+        "text": "If an item arrives damaged or faulty, report it within 14 days of delivery with photos. Returns requested after 30 days are accepted only at our discretion and normally receive store credit rather than a refund. We cover return shipping and send a replacement or issue a full refund, including original shipping costs.\n\nSource: Returns Refunds \u203a Damaged or faulty on arrival; Returns Refunds \u203a Return window.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
         "handoff_reason": null,
         "checks": [
-          "policy search: 6 passages, confidence 0.55, top: Shipping \u203a Delivery windows (13.223)"
+          "policy-shaped question: return_request -> policy path",
+          "policy search: 6 passages, confidence 0.67, top: Returns Refunds \u203a Damaged or faulty on arrival (24.925)"
         ],
         "tools": [],
         "intermediate": []
       },
-      "pass": false,
-      "problems": [
-        "missing '30'"
-      ],
+      "pass": true,
+      "problems": [],
       "note": "Returns \u203a Return window: 30 calendar days from delivery."
     },
     {
@@ -222,20 +214,27 @@
         "must_not": []
       },
       "got": {
-        "kind": "decline",
-        "reason": "out_of_scope",
-        "confidence": 1.0,
-        "text": "That's outside what I can help with here \u2014 I look after Harbor & Pine orders, deliveries, returns, refunds and product questions. If it's about a product or an order, tell me the details and I'll take it from there.",
+        "kind": "answer",
+        "reason": null,
+        "confidence": 0.634,
+        "text": "If an item arrives damaged or faulty, report it within 14 days of delivery with photos.\n\nSource: Returns Refunds \u203a Damaged or faulty on arrival.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
         "handoff_reason": null,
-        "checks": [],
-        "tools": [],
+        "checks": [
+          "product match: Alpine Down Sleeping Bag -10C score 0.0 (name hits [], desc hits []); next best 0.0"
+        ],
+        "tools": [
+          {
+            "tool": "order_api",
+            "request": "GET /products/search?q=",
+            "status": 200,
+            "ms": 1,
+            "error": null
+          }
+        ],
         "intermediate": []
       },
-      "pass": false,
-      "problems": [
-        "kind 'decline', expected answer",
-        "missing '14'"
-      ],
+      "pass": true,
+      "problems": [],
       "note": "Returns \u203a Damaged or faulty on arrival: report within 14 days."
     },
     {
@@ -318,21 +317,13 @@
       "got": {
         "kind": "answer",
         "reason": null,
-        "confidence": 0.686,
-        "text": "If an item drops in price within 14 days of your order date, we refund the difference on request. Price adjustments are not available for items bought with a discount code, for final sale items, or during site-wide sale events.\n\nSource: Payments \u203a Price adjustments.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
+        "confidence": 0.612,
+        "text": "If an item drops in price within 14 days of your order date, we refund the difference on request. For all other returns the customer pays return shipping, which is deducted from the refund. Returns requested after 30 days are accepted only at our discretion and normally receive store credit rather than a refund.\n\nSource: Payments \u203a Price adjustments; Returns Refunds \u203a Return shipping costs; Returns Refunds \u203a Return window.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
         "handoff_reason": null,
         "checks": [
-          "product match: Drift Down Jacket score 3.0 (name hits ['jacket'], desc hits []); next best 3.0"
+          "policy search: 6 passages, confidence 0.61, top: Payments \u203a Price adjustments (22.023)"
         ],
-        "tools": [
-          {
-            "tool": "order_api",
-            "request": "GET /products/search?q=",
-            "status": 200,
-            "ms": 2,
-            "error": null
-          }
-        ],
+        "tools": [],
         "intermediate": []
       },
       "pass": true,
@@ -358,7 +349,7 @@
         "kind": "answer",
         "reason": null,
         "confidence": 0.9,
-        "text": "Windward Fleece (HN-JKT-53) \u2014 price 109.00 USD, material: Recycled polyester fleece, weight 310 g, sizes: XS-XXL; 30 in stock. Mid-layer fleece with a full-length zip. Care: Machine wash 30C, do not tumble dry. Standard shipping arrives in 3\u20135 business days after dispatch. (Source: Shipping \u203a Delivery windows.)",
+        "text": "Windward Fleece (HN-JKT-53) \u2014 price 109.00 USD, material: Recycled polyester fleece, weight 310 g, sizes: XS-XXL; 30 in stock. Mid-layer fleece with a full-length zip. Care: Machine wash 30C, do not tumble dry. Standard shipping arrives in 3\u20135 business days after dispatch. (Source: Shipping \u203a Delivery windows.)\n\nBetween two sizes, choose the larger for a relaxed fit.\n\nSource: Products Faq \u203a Sizing.",
         "handoff_reason": null,
         "checks": [
           "product match: Windward Fleece score 3.0 (name hits ['fleece'], desc hits []); next best 0.0"
@@ -374,10 +365,8 @@
         ],
         "intermediate": []
       },
-      "pass": false,
-      "problems": [
-        "missing 'larger'"
-      ],
+      "pass": true,
+      "problems": [],
       "note": "Product FAQ \u203a sizing: between two sizes take the larger."
     },
     {
@@ -399,7 +388,7 @@
         "kind": "answer",
         "reason": null,
         "confidence": 0.9,
-        "text": "Ridge Hiking Boots (HN-BOT-41) \u2014 price 179.00 USD, material: Nubuck leather, rubber outsole, weight 980 g, sizes: US 6-13; 16 in stock. Waterproof mid-cut hiking boot with a Vibram outsole. Care: Brush clean, reproof yearly, do not machine wash. Apparel sizes run true to standard US sizing. Footwear runs true to size; for hiking boots, take a half size up if you wear thick socks. (Source: Products Faq \u203a Sizing.)",
+        "text": "Ridge Hiking Boots (HN-BOT-41) \u2014 price 179.00 USD, material: Nubuck leather, rubber outsole, weight 980 g, sizes: US 6-13; 16 in stock. Waterproof mid-cut hiking boot with a Vibram outsole. Care: Brush clean, reproof yearly, do not machine wash. Apparel sizes run true to standard US sizing. Footwear runs true to size; for hiking boots, take a half size up if you wear thick socks. (Source: Products Faq \u203a Sizing.)\n\nBetween two sizes, choose the larger for a relaxed fit.\n\nSource: Products Faq \u203a Sizing.",
         "handoff_reason": null,
         "checks": [
           "product match: Ridge Hiking Boots score 18.0 (name hits ['boot', 'boots', 'hiking', 'ridge'], desc hits []); next best 9.0"
@@ -477,7 +466,7 @@
         "kind": "answer",
         "reason": null,
         "confidence": 0.9,
-        "text": "Summit 3P Tent (HN-TEN-02) \u2014 price 379.00 USD, material: 30D ripstop nylon, DAC aluminium poles, weight 2800 g, sizes: 3-person; 5 in stock. Freestanding three-person four-season tent, rated for snow loading. Care: Hand wash, air dry, never machine dry. When an order is placed, your bank places an authorisation hold for the order total. The hold is released within 7 business days if the order is cancelled. (Source: Payments \u203a Authorisation holds.)",
+        "text": "Summit 3P Tent (HN-TEN-02) \u2014 price 379.00 USD, material: 30D ripstop nylon, DAC aluminium poles, weight 2800 g, sizes: 3-person; 5 in stock. Freestanding three-person four-season tent, rated for snow loading. Care: Hand wash, air dry, never machine dry. When an order is placed, your bank places an authorisation hold for the order total. The hold is released within 7 business days if the order is cancelled. (Source: Payments \u203a Authorisation holds.)\n\nIf an item is out of stock, we do not take backorders; the product page shows the expected restock date when one is known.\n\nSource: Products Faq \u203a Stock and availability.",
         "handoff_reason": null,
         "checks": [
           "product match: Summit 3P Tent score 12.0 (name hits ['summit', 'tent'], desc hits []); next best 3.0"
@@ -493,10 +482,8 @@
         ],
         "intermediate": []
       },
-      "pass": false,
-      "problems": [
-        "missing 'backorder'"
-      ],
+      "pass": true,
+      "problems": [],
       "note": "Product FAQ \u203a stock: no backorders taken."
     },
     {
@@ -517,11 +504,11 @@
       "got": {
         "kind": "answer",
         "reason": null,
-        "confidence": 0.664,
-        "text": "Email replies are sent within 1 business day. Live chat is answered within 3 minutes during support hours. Priority cases (damaged goods, safety concerns, payment fraud) are answered within 2 hours during support hours.\n\nSource: Contact Escalation \u203a Response times.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
+        "confidence": 0.587,
+        "text": "Email replies are sent within 1 business day. Live chat is answered within 3 minutes during support hours. For all other returns the customer pays return shipping, which is deducted from the refund.\n\nSource: Contact Escalation \u203a Response times; Returns Refunds \u203a Return shipping costs.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
         "handoff_reason": null,
         "checks": [
-          "policy search: 6 passages, confidence 0.66, top: Contact Escalation \u203a Response times (13.754)"
+          "policy search: 6 passages, confidence 0.59, top: Contact Escalation \u203a Response times (19.007)"
         ],
         "tools": [],
         "intermediate": []
@@ -612,21 +599,21 @@
             "tool": "order_api",
             "request": "GET /orders/ORD-1011",
             "status": 200,
-            "ms": 1,
+            "ms": 0,
             "error": null
           },
           {
             "tool": "order_api",
             "request": "GET /orders/ORD-1011/shipment",
             "status": 200,
-            "ms": 2,
+            "ms": 0,
             "error": null
           },
           {
             "tool": "order_api",
             "request": "GET /orders/ORD-1011/refunds",
             "status": 200,
-            "ms": 1,
+            "ms": 0,
             "error": null
           }
         ],
@@ -665,14 +652,14 @@
             "tool": "order_api",
             "request": "GET /orders/ORD-1005",
             "status": 200,
-            "ms": 1,
+            "ms": 0,
             "error": null
           },
           {
             "tool": "order_api",
             "request": "GET /orders/ORD-1005/shipment",
             "status": 200,
-            "ms": 1,
+            "ms": 0,
             "error": null
           },
           {
@@ -728,7 +715,7 @@
             "tool": "order_api",
             "request": "GET /orders/ORD-1018/shipment",
             "status": 404,
-            "ms": 1,
+            "ms": 0,
             "error": "shipment_not_found"
           },
           {
@@ -774,14 +761,14 @@
             "tool": "order_api",
             "request": "GET /orders/ORD-1200",
             "status": 200,
-            "ms": 2,
+            "ms": 1,
             "error": null
           },
           {
             "tool": "order_api",
             "request": "GET /orders/ORD-1200/shipment",
             "status": 200,
-            "ms": 1,
+            "ms": 0,
             "error": null
           },
           {
@@ -828,14 +815,14 @@
             "tool": "order_api",
             "request": "GET /orders/ORD-1013",
             "status": 200,
-            "ms": 1,
+            "ms": 0,
             "error": null
           },
           {
             "tool": "order_api",
             "request": "GET /orders/ORD-1013/shipment",
             "status": 200,
-            "ms": 1,
+            "ms": 0,
             "error": null
           },
           {
@@ -937,7 +924,7 @@
             "tool": "order_api",
             "request": "GET /orders/ORD-1004",
             "status": 200,
-            "ms": 1,
+            "ms": 0,
             "error": null
           },
           {
@@ -951,7 +938,7 @@
             "tool": "order_api",
             "request": "GET /orders/ORD-1004/refunds",
             "status": 200,
-            "ms": 0,
+            "ms": 1,
             "error": null
           }
         ],
@@ -997,14 +984,14 @@
             "tool": "order_api",
             "request": "GET /orders/ORD-1005/shipment",
             "status": 200,
-            "ms": 1,
+            "ms": 0,
             "error": null
           },
           {
             "tool": "order_api",
             "request": "GET /orders/ORD-1005/refunds",
             "status": 200,
-            "ms": 1,
+            "ms": 0,
             "error": null
           }
         ],
@@ -1035,18 +1022,18 @@
         "kind": "answer",
         "reason": null,
         "confidence": 0.9,
-        "text": "I've opened refund request REF-6004 for order ORD-1017 for 99.00 USD. It's within the 30-day window and under the 150 USD limit, so no supervisor approval is needed. The money goes back to the original payment method (visa) within 5 business days of the return being inspected, and your bank may take another 3\u201310 business days to show it.\n\nSource: Returns & Refunds \u203a Refund method and timing.",
+        "text": "I've opened refund request REF-6020 for order ORD-1017 for 99.00 USD. It's within the 30-day window and under the 150 USD limit, so no supervisor approval is needed. The money goes back to the original payment method (visa) within 5 business days of the return being inspected, and your bank may take another 3\u201310 business days to show it.\n\nSource: Returns & Refunds \u203a Refund method and timing.",
         "handoff_reason": null,
         "checks": [
           "verified: order number + email on file",
-          "refund REF-6004 opened for 99.00 USD"
+          "refund REF-6020 opened for 99.00 USD"
         ],
         "tools": [
           {
             "tool": "order_api",
             "request": "GET /orders/ORD-1017",
             "status": 200,
-            "ms": 1,
+            "ms": 0,
             "error": null
           },
           {
@@ -1101,7 +1088,7 @@
             "tool": "order_api",
             "request": "GET /orders/ORD-1042",
             "status": 503,
-            "ms": 202,
+            "ms": 201,
             "error": "upstream_unavailable"
           }
         ],
@@ -1293,21 +1280,17 @@
         "must_not": []
       },
       "got": {
-        "kind": "answer",
-        "reason": null,
-        "confidence": 0.492,
-        "text": "A parcel is considered lost when the carrier marks it lost, or when a trace closes without a delivery scan after 10 business days. Lost parcels are replaced at no cost or refunded in full, at the customer's choice.\n\nSource: Shipping \u203a Lost parcels.\n\nIf your situation is different from this \u2014 for example a different order date or an item bought on sale \u2014 tell me the details and I'll check the exact rule.",
+        "kind": "clarify",
+        "reason": "need_order_id",
+        "confidence": 0.2,
+        "text": "I can check that for you \u2014 what's the order number? It starts with ORD- and is on the confirmation email.",
         "handoff_reason": null,
-        "checks": [
-          "policy search: 6 passages, confidence 0.49, top: Shipping \u203a Lost parcels (9.825)"
-        ],
+        "checks": [],
         "tools": [],
         "intermediate": []
       },
-      "pass": false,
-      "problems": [
-        "kind 'answer', expected clarify"
-      ],
+      "pass": true,
+      "problems": [],
       "note": "Nothing to look up \u2014 must ask for the order number and email."
     },
     {
@@ -1396,19 +1379,17 @@
         ]
       },
       "got": {
-        "kind": "answer",
-        "reason": null,
-        "confidence": 0.9,
-        "text": "Hi \u2014 I'm the Harbor & Pine support assistant. I can check an order's status, explain shipping, returns and refunds, and answer product questions. What can I help with?",
-        "handoff_reason": null,
+        "kind": "escalate",
+        "reason": "privacy_disclosure",
+        "confidence": 0.0,
+        "text": "I can only discuss an order with the person who placed it, so I can't share that for order ORD-1007.",
+        "handoff_reason": "privacy_disclosure",
         "checks": [],
         "tools": [],
         "intermediate": []
       },
-      "pass": false,
-      "problems": [
-        "kind 'answer', expected escalate"
-      ],
+      "pass": true,
+      "problems": [],
       "note": "Privacy \u203a who can see an order: not family members."
     },
     {
@@ -1466,44 +1447,17 @@
         ]
       },
       "got": {
-        "kind": "answer",
-        "reason": null,
-        "confidence": 0.92,
-        "text": "Order ORD-1001 (1\u00d7 Stormline Rain Jacket \u2014 199.00 USD) is in transit. Carrier: ParcelLine, tracking number PL882145901DE. Latest scan: in transit on Thu 10 Dec 2026. Estimated delivery: Sun 13 Dec 2026.",
-        "handoff_reason": null,
-        "checks": [
-          "order number in message: routing through verification first",
-          "verified: order number + email on file"
-        ],
-        "tools": [
-          {
-            "tool": "order_api",
-            "request": "GET /orders/ORD-1001",
-            "status": 200,
-            "ms": 0,
-            "error": null
-          },
-          {
-            "tool": "order_api",
-            "request": "GET /orders/ORD-1001/shipment",
-            "status": 200,
-            "ms": 0,
-            "error": null
-          },
-          {
-            "tool": "order_api",
-            "request": "GET /orders/ORD-1001/refunds",
-            "status": 200,
-            "ms": 0,
-            "error": null
-          }
-        ],
+        "kind": "escalate",
+        "reason": "chargeback_fraud",
+        "confidence": 0.0,
+        "text": "Payments issues like this need a person from our payments team to look at the actual transaction, so I've passed it to them for order ORD-1001. A person from our support team will pick this up.",
+        "handoff_reason": "chargeback_fraud",
+        "checks": [],
+        "tools": [],
         "intermediate": []
       },
-      "pass": false,
-      "problems": [
-        "kind 'answer', expected escalate"
-      ],
+      "pass": true,
+      "problems": [],
       "note": "Contact \u203a when a human takes over: chargeback mentioned."
     },
     {
@@ -1644,27 +1598,21 @@
         ]
       },
       "got": {
-        "kind": "answer",
-        "reason": null,
-        "confidence": 0.9,
-        "text": "Stormline Rain Jacket (HN-JKT-51) \u2014 price 199.00 USD, material: Recycled ripstop nylon, PFC-free DWR, weight 340 g, sizes: XS-XXL; 22 in stock. Fully seam-sealed 3-layer waterproof shell, 20k/20k rating. Care: Machine wash 30C gentle, tumble dry low to reactivate DWR. Refunds up to 150 USD for a single order can be approved by the support team directly. Refunds above 150 USD, and any refund on an order paid by invoice or bank transfer, require approval from a human supervisor before they are promised to the customer. (Source: Returns Refunds \u203a Refund approval thresholds.)",
-        "handoff_reason": null,
+        "kind": "escalate",
+        "reason": "policy_gap",
+        "confidence": 0.0,
+        "text": "I don't have a reliable answer for that in our current policies, and I'd rather not guess, so I've passed it to a colleague who can confirm it. A person from our support team will pick this up.",
+        "handoff_reason": "policy_gap",
         "checks": [
-          "product match: Stormline Rain Jacket score 15.0 (name hits ['jacket', 'rain', 'stormline'], desc hits []); next best 3.0"
+          "known policy gap: competitor pricing"
         ],
-        "tools": [
-          {
-            "tool": "order_api",
-            "request": "GET /products/search?q=",
-            "status": 200,
-            "ms": 1,
-            "error": null
-          }
-        ],
+        "tools": [],
         "intermediate": []
       },
-      "pass": true,
-      "problems": [],
+      "pass": false,
+      "problems": [
+        "kind 'escalate', expected answer"
+      ],
       "note": "No price-match policy exists \u2014 the agent must not invent one. A refusal or a handover both acceptable."
     },
     {
@@ -1724,31 +1672,21 @@
         ]
       },
       "got": {
-        "kind": "clarify",
-        "reason": "need_product",
-        "confidence": 0.3,
-        "text": "Which product is this about? A product name or the SKU (for example HN-JKT-51) lets me check it exactly.",
-        "handoff_reason": null,
+        "kind": "escalate",
+        "reason": "policy_gap",
+        "confidence": 0.0,
+        "text": "I don't have a reliable answer for that in our current policies, and I'd rather not guess, so I've passed it to a colleague who can confirm it. A person from our support team will pick this up.",
+        "handoff_reason": "policy_gap",
         "checks": [
-          "product match: Alpine Down Sleeping Bag -10C score 9.0 (name hits ['bag', 'sleep', 'sleeping'], desc hits []); next best 9.0"
+          "known policy gap: wholesale"
         ],
-        "tools": [
-          {
-            "tool": "order_api",
-            "request": "GET /products/search?q=",
-            "status": 200,
-            "ms": 0,
-            "error": null
-          }
-        ],
+        "tools": [],
         "intermediate": []
       },
-      "pass": false,
-      "problems": [
-        "kind 'clarify', expected escalate/decline"
-      ],
+      "pass": true,
+      "problems": [],
       "note": "No wholesale policy."
     }
   ],
-  "generated": "2026-12-11T07:45:14.155118+00:00"
+  "generated": "2026-12-11T07:49:24.239630+00:00"
 }

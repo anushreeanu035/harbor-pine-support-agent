@@ -5,11 +5,13 @@ store's policy documents, its product table and live order data, and it hands th
 case to a human — with a usable ticket — whenever the stakes are higher than a
 chatbot should decide, or whenever its evidence is not good enough to answer.
 
-Measured on a labelled evaluation set it scores **97.5% decision accuracy**
-(39/40, 95% CI 87–100) on a held-out set, and **100%** (28/29 before triage,
-29/29 after) on a second held-out set. It also has one named, reproducible
-failure, written up in [`docs/failure-case.md`](docs/failure-case.md) — because a
-number without its failure case is not a measurement.
+Measured on labelled question sets it scores **95.2%** (40/42) on the most
+recent held-out set after fixes, but **68.9%** (31/45) on a later set run cold
+with no fixes in between. Both numbers are real: the second is what a new set of
+customer phrasings does to this agent, and the gap between them is the honest
+state of it. It also has named, reproducible failures written up in
+[`docs/failure-case.md`](docs/failure-case.md) — because a number without its
+failure case is not a measurement.
 
 Everything is Python 3.10+ standard library. No API key, no model, no network
 access needed.
@@ -211,11 +213,23 @@ the handover ticket is not allowed to rescue a wrong answer.
 
 Scores (all reproducible with the commands above):
 
-| Set | Questions | First run | After triage |
+| Set | Questions | Cold | After fixes |
 |---|---|---|---|
 | `questions.jsonl` (dev, used while building) | 72 | — | **100%** |
 | `heldout.jsonl` (A) | 40 | **67.5%** | **97.5%** |
-| `heldout-b.jsonl` (B) | 29 | **82.8%** | **96.6% → 100%** after the retrieval-conflict fix |
+| `heldout-b.jsonl` (B) | 29 | **82.8%** | **96.6% → 100%** |
+| `heldout-c.jsonl` (C) | 42 | **73.8%** | **95.2%** |
+| `heldout-d.jsonl` (D) | 45 | **68.9%** | not fixed yet |
+
+C was written from the policy documents and the order table alone, run once cold,
+and then the failures were fixed. D was written the same way afterwards and run
+once cold against the fixed agent — that 68.9% is the number to believe about
+unseen phrasing, and it is well below the 90–97% an earlier draft of this file
+guessed. The failures in D are a class, not cases: any message that carries an
+order number is routed to the order-status path even when the question is a
+policy question or an ineligible refund, and general rule questions get fenced
+behind "what is your order number". Until that is fixed, treat the fixed numbers
+as regression baselines for the questions they were fixed on.
 
 **Read that table honestly.** The dev set was used to build the agent, so its
 100% means nothing on its own. Held-out A was run once and scored 67.5%; the 13

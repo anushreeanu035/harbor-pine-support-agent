@@ -1,6 +1,6 @@
 # Support agent — evaluation report
 
-Generated 2026-12-11 06:23 UTC.
+Generated 2026-12-11 07:49 UTC.
 
 **Overall accuracy: 100.0%** (72/72, 95% CI 95–100%). A question passes only when the decision (answer / ask / decline / hand over), the escalation reason, every required fact and every forbidden claim match.
 
