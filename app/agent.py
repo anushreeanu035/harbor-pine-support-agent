@@ -9,7 +9,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
-from . import compose, escalation, router
+from . import compose, escalation, llm, router
 from .retrieval import PolicyIndex, STOP, tokenize
 from .tools import (ApprovalRequired, OrderNotFound, OrderService, Refused, Timeout,
                     ToolError, UpstreamUnavailable)
@@ -342,6 +342,17 @@ class Agent:
             return self._policy(text, s, tr, r)
         return self._policy(text, s, tr, r)
 
+    @staticmethod
+    def _record_llm(tr: dict, meta: dict):
+        if meta.get("provider") in (None, "none"):
+            return
+        if meta.get("accepted"):
+            tr["checks"].append(f"llm ({meta['provider']}): rewrite accepted by the grounding check")
+        else:
+            tr["checks"].append(
+                f"llm ({meta['provider']}): rewrite rejected, template used — "
+                + "; ".join(meta.get("reasons") or ["unknown"]))
+
     # ------------------------------------------------------------------
     # structured path: order status
     # ------------------------------------------------------------------
@@ -628,7 +639,11 @@ class Agent:
                     extra = " ".join(notes)
                 except ToolError:
                     extra = None
-        return Turn(ANSWER, quote + (f"\n\n{extra}" if extra else ""), confidence=conf, citations=cites)
+        answer = quote + (f"\n\n{extra}" if extra else "")
+        answer, meta = compose.maybe_polish(text, answer, chunks, facts=tuple(
+            str(v) for v in (extra or "").replace("\n", " ").split() if any(ch.isdigit() for ch in v)))
+        self._record_llm(tr, meta)
+        return Turn(ANSWER, answer, confidence=conf, citations=cites)
 
     # ------------------------------------------------------------------
     # structured path: products
@@ -758,6 +773,8 @@ class Agent:
                 checked=tr["checks"] + ["No policy section answered the question with enough confidence"],
                 order_id=s.known_order)
         quote, cites = compose.policy_answer(text, chunks)
+        quote, meta = compose.maybe_polish(text, quote, chunks)
+        self._record_llm(tr, meta)
         return Turn(ANSWER, quote, confidence=conf, citations=cites)
 
     # ------------------------------------------------------------------
@@ -770,6 +787,8 @@ class Agent:
         conf = self._retrieval_confidence(text, chunks)
         if chunks and conf >= 0.35:
             quote, cites = compose.policy_answer(text, chunks)
+            quote, meta = compose.maybe_polish(text, quote, chunks)
+            self._record_llm(tr, meta)
             return Turn(ANSWER, quote, confidence=conf, citations=cites)
         return self._escalate(s, tr, reason="privacy_disclosure", message=text,
                               checked=["Could not confirm what may be disclosed"],

@@ -131,6 +131,19 @@ def policy_answer(question: str, chunks, extra_note: str | None = None,
     return body, cites
 
 
+def maybe_polish(question: str, template: str, chunks, facts: tuple = ()):
+    """Let an optional model rewrite the answer — but only if the grounding check
+    passes. Returns `(text, meta)`; `text` is the template whenever the model is
+    absent, silent, or caught adding something the evidence does not contain."""
+    from . import llm
+    meta = {"provider": "none", "accepted": False, "reasons": []}
+    if not llm.available() or not chunks:
+        return template, meta
+    evidence = [(c.citation(), c.text) for c in chunks]
+    text, meta = llm.polish(question, template, evidence, facts)
+    return (text or template), meta
+
+
 def order_summary(order: dict) -> str:
     items = ", ".join(f"{i['qty']}× {i.get('name') or i['sku']}" for i in order.get("items", []))
     return f"{order['id']} — {items} — {order.get('total', 0):.2f} USD"

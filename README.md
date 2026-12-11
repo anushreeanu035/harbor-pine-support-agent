@@ -289,6 +289,49 @@ be read without re-running.
 
 ---
 
+## The optional LLM layer, and the grounding check
+
+The agent can hand its answer to a language model to rewrite. It is off unless a
+provider key is configured, and the model is not trusted with anything:
+
+```
+export ANTHROPIC_API_KEY=...        # or OPENAI_API_KEY (optionally with OPENAI_BASE_URL)
+export HNP_LLM_MODEL=claude-sonnet-4-5   # optional, provider default otherwise
+python3 -m app.cli
+```
+
+The model receives the customer's question, the retrieved policy sentences with
+their citations, and the deterministic draft. It is asked to say the same thing in
+better words. `app/llm.check` then decides whether the rewrite may be sent, and
+rejects it outright if it contains:
+
+- **any number that is not in the evidence** (or in the structured order fields
+  passed alongside it) — `90 days` fails even if it sounds plausible;
+- **any citation that is not one of the evidence citations** — a made-up
+  `Source: Returns › Refund window` fails;
+- **any sentence the evidence does not support** — each sentence must share at
+  least 60% of its content words with one evidence sentence, or contain no more
+  than two words the evidence lacks, so a claim stitched together from scattered
+  vocabulary fails;
+- **an answer much longer than its evidence** (over 2.5x, which is how an extra
+  paragraph of advice gets in).
+
+A rejection is not a retry and not a repair: the deterministic answer is sent
+instead. That is the safety property this layer is built on — **with a
+hallucinating model the eval score is identical to the score with no model at
+all** (42/46 on set E either way), because every bad rewrite is discarded.
+
+`python3 tests/test_grounding.py` covers the refusal path: invented number,
+invented citation, unsupported claim, a claim assembled from scattered evidence
+words, structured facts, no-model and offline-stub modes, and one end-to-end turn
+through the agent with a deliberately lying model.
+
+**What is not measured here:** the quality gain. This sandbox has no provider key,
+so the numbers above were produced with the offline stub (`HNP_LLM=stub`), which
+proves the plumbing and the check, not the writing. Point a key at it and run
+`python3 evals/run_eval.py --hidden evals/heldout-e.jsonl` to get that number;
+nothing else needs to change.
+
 ## Limitations, stated plainly
 
 - **Retrieval is lexical.** No embeddings, so paraphrase questions can miss
