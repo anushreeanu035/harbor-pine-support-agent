@@ -77,7 +77,7 @@ def policy_quote(question: str, chunks, max_sentences: int = 3) -> tuple[str, li
         for ch in chunks[:3]:
             if ch.doc not in docs:
                 docs.append(ch.doc)
-        if len(docs) >= 2 and chunks[1].score >= 0.80 * (chunks[0].score or 1):
+        if len(docs) >= 2 and chunks[1].score >= 0.70 * (chunks[0].score or 1):
             multi = True
     chosen, cites = [], []
     if primary.lead and primary.lead != primary.text:
@@ -89,7 +89,8 @@ def policy_quote(question: str, chunks, max_sentences: int = 3) -> tuple[str, li
         # a compound question needs the second policy area before a third
         # sentence from the first one
         candidates = sorted(candidates, key=lambda ch: (
-            0 if (ch.section != primary.section or ch.doc != primary.doc) else 1, -ch.score))
+            0 if ch.doc != primary.doc else 1,
+            0 if ch.section != primary.section else 1, -ch.score))
     for chunk in candidates:
         if len(chosen) >= max_sentences:
             break
@@ -165,6 +166,15 @@ def order_status_answer(order: dict, shipment: dict | None, now: datetime | None
             lines.append("It has not been dispatched yet, so there is no tracking number.")
         else:
             lines.append("The order service has no shipment record for this order.")
+        # the order row carries the estimate even before a shipment exists
+        eta = order.get("eta_date")
+        if eta and order["status"] not in {"delivered", "cancelled", "returned"}:
+            eta_dt = datetime.fromisoformat(eta.replace("Z", "+00:00"))
+            late_days = (now - eta_dt).days
+            if late_days > 0:
+                lines.append(f"The estimated delivery date was {fmt_date(eta)}, so it is {late_days} day(s) past that estimate.")
+            else:
+                lines.append(f"Estimated delivery: {fmt_date(eta)}.")
 
     if order.get("status") == "cancelled":
         lines.append("This order was cancelled, so nothing is on its way.")

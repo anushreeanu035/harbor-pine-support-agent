@@ -219,17 +219,27 @@ Scores (all reproducible with the commands above):
 | `heldout.jsonl` (A) | 40 | **67.5%** | **97.5%** |
 | `heldout-b.jsonl` (B) | 29 | **82.8%** | **96.6% → 100%** |
 | `heldout-c.jsonl` (C) | 42 | **73.8%** | **95.2%** |
-| `heldout-d.jsonl` (D) | 45 | **68.9%** | not fixed yet |
+| `heldout-d.jsonl` (D) | 45 | **68.9%** | **100%** after the routing fix |
+| `heldout-e.jsonl` (E) | 46 | **71.7%** | **91.3%** |
 
-C was written from the policy documents and the order table alone, run once cold,
-and then the failures were fixed. D was written the same way afterwards and run
-once cold against the fixed agent — that 68.9% is the number to believe about
-unseen phrasing, and it is well below the 90–97% an earlier draft of this file
-guessed. The failures in D are a class, not cases: any message that carries an
-order number is routed to the order-status path even when the question is a
-policy question or an ineligible refund, and general rule questions get fenced
-behind "what is your order number". Until that is fixed, treat the fixed numbers
-as regression baselines for the questions they were fixed on.
+C, D and E were each written from the policy documents and the order table
+alone, run once cold, and then their failures were fixed. The cold column is the
+only honest measure of unseen phrasing: **73.8%, 68.9%, 71.7%** on three sets
+written by one person about one store. That is the real state of this agent, and
+it is far below the 90–97% an earlier draft of this file guessed.
+
+Two rounds of fixes took the same sets to 95–100%, and each round fixed a class
+rather than a case (the order-number path swallowing policy questions; rule
+questions being fenced behind an order number; handover words like "manager" or
+"human support" firing on questions about support). A fresh set then found new
+failures every time, and the failures that survive are single retrieval
+near-misses (a gift-card question answered with the refund-method rule). The
+ceiling here is the method: BM25 over short policy sentences plus hand-written
+routing vocabularies, with no model reading the question. Treat the fixed
+numbers as regression baselines, and treat ~70–75% cold as the working estimate
+for phrasing nobody has seen.
+
+`evals/heldout-e-report.md` is the post-fix run; its cold run scored 33/46.
 
 **Read that table honestly.** The dev set was used to build the agent, so its
 100% means nothing on its own. Held-out A was run once and scored 67.5%; the 13

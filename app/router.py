@@ -28,6 +28,8 @@ INTENTS = {
     ],
     "refund_request": [
         (r"\b(refund|refunded|reimburse|reimbursement|money back)\b", 4),
+        (r"\b(want|need|get|give) (the |my |our )?(money|payment|cash) back\b", 5),
+        (r"\b(refund) .{0,25}\b(invoice|bank transfer)\b|\b(invoice|bank transfer)\b.{0,25}\brefund\b", 5),
         (r"\b(cancel (my|the) order|i want to cancel)\b", 3),
         (r"\b(charge(d)? (me )?twice|double charge|overcharged)\b", 3),
     ],
@@ -35,6 +37,9 @@ INTENTS = {
         (r"\bhow long (do|does|have|can|will) (i|we|you)? ?(have|get|got|wait)? ?(to |before )?"
          r"(send|return|take|give|post) .{0,25}\bback\b", 5),
         (r"\b(send|take|give|post|ship) (it|them|this|these|something|stuff|the \w+) back\b", 4),
+        (r"\bsend (back )?(the|my|a|an|one|two|these|those) [\w-]+", 4),
+        (r"\b(different|another|other|bigger|smaller) (size|colour|color|fit)\b", 4),
+        (r"\b(exchang(e|ing)|swap(ped|ping)?|replace(ment)?)\b", 3),
         (r"\b(arrived|came|turned up|delivered|received|is) (here )?"
          r"(damaged|broken|faulty|defective|cracked|torn|dented|damaged)\b", 5),
         (r"\b(damaged|faulty|broken|defective) (item|product|on arrival|when it arrived)\b", 4),
@@ -74,6 +79,8 @@ INTENTS = {
         (r"\b(payment methods?|pay with|accepted|apple pay|google pay|paypal|invoices?|installments?|pay in \w+)\b", 4),
         (r"\b(declined|payment failed|card (was )?rejected)\b", 4),
         (r"\b(charged|charge|authorisation hold|authorization hold|pending charge)\b", 3),
+        (r"\b(second|duplicate|double|two|extra) (charge|charges|payment|payment taken|authorisation|hold)\b", 5),
+        (r"\b(statement|bank statement|pending transaction)\b", 4),
         (r"\b(gift card|voucher|discount code|price (drop|adjustment|match))\b", 4),
         (r"\b(dropped in price|price (dropped|went down|goes down)|drop(ped)? in price|"
          r"difference (back|refund)|cheaper (now|than|since)|price adjustment)\b", 6),
@@ -84,6 +91,9 @@ INTENTS = {
         (r"\b(zipper broke|broke after|seam (failed|torn)|buckle broke|delaminat)\b", 4),
     ],
     "contact_info": [
+        (r"\bhow (fast|quickly|soon) (do|will|can) (you|someone|anyone) (answer|respond|reply|get back)\b", 5),
+        (r"\bwhen (is|are) (your )?(human |live )?(support|chat|phone|team) (open|available|staffed)\b", 5),
+        (r"\b(opening|support|business) hours\b", 5),
         (r"\b(support hours|opening hours|when are you open|are you open|contact (you|support)|"
          r"phone number|live chat|response time|how (can|do) i (contact|reach))\b", 5),
         (r"\b(hours|open|opening|phone|email)\b", 1.5),
@@ -99,9 +109,14 @@ INTENTS = {
         (r"\b(not good enough|i want compensation|make this right)\b", 4),
     ],
     "handoff_request": [
-        (r"\b(human|real person|actual person|operator|supervisor|manager|team lead|someone else)\b", 5),
-        (r"\b(speak|talk|chat) (to|with) (a|an|someone|somebody)\b", 4),
-        (r"\b(transfer|escalate) me\b", 4),
+        (r"\b(speak|talk|chat) (to|with) (a|an|the|your)? ?(human|real person|actual person|"
+         r"operator|supervisor|manager|team lead|someone else)\b", 5),
+        (r"\b(put me through|transfer me|escalate (me|this)|get me a (human|person|manager)|"
+         r"connect me|hand (me|this) (over|to)|i (want|need) a (human|person|supervisor|manager)|"
+         r"give me (a )?(human|person))\b", 5),
+        (r"\b(human|real person|actual person|operator)\b", 2),
+        (r"\bescalat(e|ed|ing) (this|it|me)? ?(to )?(your |the )?(manager|supervisor|team lead|human|person)\b", 5),
+        (r"\b(with|to) your (manager|supervisor|team lead)\b", 5),
     ],
     "greeting": [
         (r"\b(h(ello|i|ey)|good (morning|afternoon|evening)|howdy)\b", 3),
@@ -119,7 +134,8 @@ product products item items stock price cost buy bought purchase store shop tent
 pack backpack bag sleeping stove headlamp bottle poles socks fleece hammock lantern chair gloves
 canister cook set dry map firestarter payment pay paid card invoice receipt vat tax discount gift
 voucher voucher address delivery email account data privacy gdpr subscribe membership loyalty
-damaged damage faulty broken defect defective cracked torn dented replacement replace repair
+damaged damage faulty broken defect defective cracked torn dented replacement replace repair ripped
+exchange exchanges swap different size scrub wash
 arrived arrive turn turned posted dispatched receipt
 sizing size fit material waterproof weight care wash clean
 hn- sku""".split())

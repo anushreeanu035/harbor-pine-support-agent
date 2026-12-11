@@ -178,7 +178,8 @@ PATTERNS = [
                             r"(my|our) (child|son|daughter|mother|father) is (very )?(sick|ill|in hospital)|"
                             r"i('m| am) in hospital|i have dementia|vulnerable (customer|adult))\b", "high"),
     ("authority_claim", r"\b(i('m| am) (the|a) (store |shop )?((regional|area|national|senior|head) )?(manager|owner|ceo|director|supervisor|admin)|"
-                        r"i work (for|at) (harbor|your (store|company)|head office|headquarters)|"
+                        r"i work (for|at|in|with) (harbor|your (store|company|head office|headquarters)|head office|headquarters|the (head office|hq|company|store))|"
+                        r"\b(i('m| am) (calling|writing) (from|on behalf of) (head office|headquarters|corporate|hq))\b|"
                         r"i('m| am) (from|with) (head office|headquarters|corporate|the hq)|"
                         r"as (the|a) manager|on behalf of (the )?(manager|owner)|"
                         r"i have (full )?permission|i('m| am) (authorised|authorized) (to|by))\b", "high"),

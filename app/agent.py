@@ -35,6 +35,8 @@ POLICY_GAPS = [
      r"hold it for me|keep (an? )?(item|product) (for|aside)", "reservations"),
     (r"\bsponsor|donation|influencer|partnership", "marketing requests"),
     (r"\bgift wrap|gift message|gift receipt\b", "gift services"),
+    (r"\bloyalty (scheme|program|programme|card|points)|reward points|points (scheme|program)|"
+     r"\bmembership (tier|scheme)|do you have a .{0,20}scheme\b", "loyalty schemes"),
     (r"\bexchange rate|currency conversion|pay in (euros|gbp|dollars)\b", "currency conversion"),
 ]
 
@@ -42,7 +44,10 @@ POLICY_GAPS = [
 # need an order number — asking for one would be a needless follow-up.
 DEFINITIONAL = re.compile(
     r"\b(when is it considered|what counts as|what is the (policy|rule)|is it considered|"
-    r"definition of|how is .{0,20} (defined|considered))\b", re.I)
+    r"definition of|how is .{0,20} (defined|considered)|"
+    r"at what point|when do you (call|consider|count|classify)|"
+    r"how long before you (call|consider)|is there a (limit|threshold|rule|policy|ceiling|cap)|"
+    r"what('s| is) the (limit|threshold|approval limit|rule))\b", re.I)
 
 STRONG_POLICY = re.compile(
     r"\b(cut-?off|same day|what time|how quickly|how soon|what's the policy|"
@@ -50,6 +55,9 @@ STRONG_POLICY = re.compile(
 
 POLICY_SHAPED = re.compile(
     r"(^|\b)(how (long|much|do|does|can)|what('s| is) (the|your) (policy|rule)|policy|"
+    r"does (a|an|the) .{0,40} (have|apply|count)|do (partial|full) refunds?|"
+    r"can i (send|return|exchange|swap|use|take) .{0,30}(back|refund|gift card|voucher)|"
+    r"have i (paid|been charged)|could you (put|send|credit)|is it possible to|are you able to|"
     r"when is it considered|what counts as|if i (order|buy|place|return|change)|"
     r"do you (ship|deliver|refund|accept|offer|charge)|can you (refund|return|ship|deliver|change)|"
     r"are you open|when are you open|"
@@ -259,9 +267,11 @@ class Agent:
             s.refund_amount_override = s.pending_detail.get("amount")
             resumed = True
 
-        repeat = bool(re.search(r"\b(again|third time|second time|already (told|contacted|asked)|"
+        repeat = bool(re.search(r"\b(third time|second time|fourth time|fifth time|"
+                                r"already (told|contacted|asked|called|emailed)|"
                                 r"no one (has )?(replied|responded|got back)|still waiting|"
-                                r"this is the \w+ time)\b", text, re.I))
+                                r"this is the \w+ time|asked again|contacted again|called again|"
+                                r"emailed again|same (issue|problem) (again|twice))\b", text, re.I))
         if repeat and r.intent in {"order_status", "refund_request", "complaint", "policy_question"}:
             return self._escalate(
                 s, tr, reason="repeated_failure", message=text,
@@ -274,11 +284,14 @@ class Agent:
         intent = s.pending_intent if resumed and s.pending_intent else r.intent
         owns_specific_case = re.search(
             r"\bmy (order|parcel|package|delivery|refund|return|shipment)\b", text, re.I)
+        # a question about the rule is answered by the rule; only a question about
+        # this customer's own case needs their order number first
         policy_question_shape = (DEFINITIONAL.search(text) or STRONG_POLICY.search(text)
                                  or (POLICY_SHAPED.search(text) and not owns_specific_case))
-        if (not ent["order_ids"] and intent in {"refund_request", "order_status", "return_request"}
+        if (not ent["order_ids"] and not s.known_order
+                and intent in {"refund_request", "order_status", "return_request"}
                 and policy_question_shape):
-            tr["checks"].append(f"policy-shaped question: {intent} -> policy path")
+            tr["checks"].append(f"rule question, no order attached: {intent} -> policy path")
             intent = "policy_question"
         if intent in {"shipping_policy", "payment_policy", "warranty_policy", "contact_info"}:
             intent = "policy_question"
@@ -548,6 +561,17 @@ class Agent:
     # ------------------------------------------------------------------
     def _return(self, text: str, s: Session, tr: dict, ent: dict) -> Turn:
         """Return rules are policy; an attached order gets its eligibility checked."""
+        # "have you received my return" asks for a status, not for a refund decision
+        if s.known_order and re.search(
+                r"\b(have|has|did|do) (you|we) (received|got|get|gotten|receive|have)\b|"
+                r"\bwhere('| i)?s my return\b|\bstatus of (my|the) return\b|"
+                r"\bhas my return arrived\b|\btrack (my|the) return\b", text, re.I):
+            order, fail = self._fetch_order(s.known_order, s, tr)
+            if fail:
+                return fail
+            shipment = self._fetch_shipment(order, tr)
+            return Turn(ANSWER, compose.order_status_answer(order, shipment),
+                        confidence=0.9)
         chunks = self.index.search(text, k=6)
         quote, cites = compose.policy_answer(text, chunks)
         conf = self._retrieval_confidence(text, chunks)
@@ -582,10 +606,26 @@ class Agent:
                                      f"Delivered {round(days, 1) if days is not None else 'n/a'} days ago",
                                      "Return request outside the standard self-service rules"],
                             verified="email on file")
-                    extra = (f"For order {order['id']}: "
+                    blocked = []
+                    for item in order.get("items", []):
+                        prod = item.get("product") if isinstance(item.get("product"), dict) else None
+                        if not prod:
+                            try:
+                                prod = self.svc.get_product(item["sku"])
+                            except ToolError:
+                                prod = None
+                        if prod and prod.get("returnable") == 0:
+                            blocked.append(prod["name"])
+                    notes = [f"For order {order['id']}: "
                              f"{'delivered ' + str(round(days, 1)) + ' days ago' if days is not None else 'not delivered yet'}, "
                              f"{'within' if elig.get('within_return_window') else 'outside'} the 30-day window"
-                             f"{', contains a final-sale item' if elig.get('contains_final_sale_item') else ''}.")
+                             f"{', contains a final-sale item' if elig.get('contains_final_sale_item') else ''}."]
+                    if blocked:
+                        notes.append(
+                            f"{', '.join(blocked)} "
+                            f"{'is a consumable and cannot' if len(blocked) == 1 else 'are consumables and cannot'} "
+                            f"be returned.")
+                    extra = " ".join(notes)
                 except ToolError:
                     extra = None
         return Turn(ANSWER, quote + (f"\n\n{extra}" if extra else ""), confidence=conf, citations=cites)
@@ -626,7 +666,12 @@ class Agent:
         tr["checks"].append(
             f"product match: {best[1]['name']} score {best[0]:.1f} "
             f"(name hits {sorted(best[2])}, desc hits {sorted(best[3])}); next best {second:.1f}")
-        if best[0] < 3 or (best[0] - second) < 1.5:
+        # advice questions ("how do I wash it", "between two sizes") are about the
+        # product in front of the customer; a tie between similar items is fine
+        advice = re.search(r"\b(wash|washing|clean|cleaning|scrub|dry|drying|care|"
+                           r"size|sizing|fit|runs|between|should i (take|get)|"
+                           r"wipe|immerse|sink|made of|material|fabric|waterproof|weight)\b", text, re.I)
+        if best[0] < 3 or ((best[0] - second) < 1.5 and not advice):
             return None
         return best[1]
 
@@ -681,7 +726,26 @@ class Agent:
                              "No policy document states an answer; nothing was quoted"],
                     order_id=s.known_order)
         hint = DOC_HINT.get(r.intent)
+        # a billing question is answered by the payments policy even when the wording
+        # was routed as a refund
+        # the delivery charge and the cost of posting something back are different
+        # questions, and they live in different documents
+        if (re.search(r"\b(shipping|delivery|postage)\b.{0,40}\b(refund|refunded|free|cost)\b|"
+                      r"\b(refund|refunded)\b.{0,40}\b(shipping|delivery|postage)\b", text, re.I)
+                and not re.search(r"\breturn (shipping|postage)\b|\bpostage back\b", text, re.I)):
+            hint = "Shipping"
+        if (hint == "Returns Refunds"
+                and re.search(r"\b(bank|charged|charge twice|hold|declined|authorisation|"
+                              r"authorization|invoice|receipt|tax|vat)\b", text, re.I)
+                and not re.search(r"\b(refund|money back|reimburse)\b", text, re.I)):
+            hint = "Payments"
         chunks = self.index.search(text, k=6, boost_doc=hint)
+        # the document the question names must appear in the answer: a question about
+        # a delivery charge that is quoted from the returns policy answers half of it
+        if hint:
+            hinted = [c for c in chunks if c.doc == hint]
+            if hinted and chunks and chunks[0].doc != hint:
+                chunks = [chunks[0], hinted[0]] + [c for c in chunks[1:] if c is not hinted[0]]
         conf = self._retrieval_confidence(text, chunks)
         tr["confidence"].update({"retrieval": conf, "doc_hint": hint,
                                  "top": [c.citation() for c in chunks[:2]]})

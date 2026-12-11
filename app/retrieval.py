@@ -29,6 +29,27 @@ SYNONYMS = {
     "send": ["return", "returned", "back", "post", "ship", "dispatch"],
     "back": ["return", "returns", "returned", "refund"],
     "dropped": ["drop", "drops", "price", "adjustment", "cheaper"],
+    "replacement": ["replace", "exchange", "exchanged", "reserved", "kept"],
+    "aside": ["reserve", "reserved", "kept", "hold", "keeps"],
+    "keep": ["kept", "reserve", "reserved", "holds", "days"],
+    "other": ["different", "another"],
+    "card": ["cards", "payment", "method"],
+    "twice": ["double", "duplicate", "second", "two"],
+    "second": ["twice", "duplicate", "double", "another"],
+    "charge": ["charged", "charges", "hold", "authorisation", "authorization", "transaction"],
+    "statement": ["bank", "card", "transaction", "ledger"],
+    "paid": ["pay", "charge", "charged", "capture", "captured"],
+    "bank": ["card", "issuer"],
+    "transfer": ["transfers", "bank"],
+    "take": ["accept", "accepted", "use"],
+    "post": ["ship", "shipping", "deliver", "delivery"],
+    "different": ["exchange", "replacement", "another", "size"],
+    "scrub": ["wipe", "clean", "wash", "immerse"],
+    "sink": ["immerse", "wipe", "clean"],
+    "dry": ["drying", "tumble", "air", "loft"],
+    "loft": ["down", "dry", "dryer", "balls"],
+    "ripped": ["torn", "damaged", "faulty", "broken"],
+    "answer": ["answered", "respond", "reply", "response"],
     "drop": ["dropped", "drops", "price", "adjustment"],
     "difference": ["adjustment", "refund", "cheaper"],
     "hear": ["heard", "reply", "respond", "answer", "back"],
@@ -220,7 +241,7 @@ class PolicyIndex:
         q = query.lower()
         bonus = 0.0
         if re.search(r"\b(which|what) (items|things|products|countries|regions|methods|"
-                     r"ways|options|payment)\b|\blist\b", q):
+                     r"ways|options|payment|cards|currencies|brands)\b|\blist\b", q):
             if text.count(",") >= 3 or ":" in text:
                 bonus += 2.5
         if re.search(r"\bhow (long|many days|soon|much time|quick|fast)\b|\bwhen\b", q):
@@ -306,10 +327,21 @@ class PolicyIndex:
         q = [t for t in dict.fromkeys(tokenize(query))]
         if not q:
             return 0.0
+        # names, countries and place names are not expected to appear in a policy
+        # document; not matching them is not a gap in the evidence
+        words = re.findall(r"\b[A-Za-z][\w'-]*\b", query)
+        proper = {w.lower() for i, w in enumerate(words)
+                  if w[:1].isupper() and i > 0 and w.lower() not in STOP}
+        reduced = [t for t in q if t not in proper]
+        if reduced:
+            q = reduced
         evidence = set()
         for c in chunks:
             evidence.update(c.terms)
-        hits = sum(1 for t in q if t in evidence)
+        hits = 0
+        for t in q:
+            if t in evidence or any(x in evidence for x in expand([t])):
+                hits += 1
         return hits / len(q)
 
     def normalize(self, chunks: list[Chunk]) -> float:
