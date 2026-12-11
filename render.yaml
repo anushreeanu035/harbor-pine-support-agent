@@ -5,6 +5,3 @@ services:
     plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
-    envVars:
-      - key: PORT
-        value: 8080
