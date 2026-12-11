@@ -249,6 +249,15 @@ class Agent:
                     order_id=s.known_order,
                     verified="email on file" if s.known_email else "not verified")
 
+        # we asked for one detail last turn; a reply without it is not a new topic,
+        # it is an answer we still owe a question about
+        if s.pending in {"order_id", "email"} and not ent["order_ids"] and not ent["emails"]:
+            tr["checks"].append(f"follow-up to '{s.pending}' question did not contain it: asking again")
+            if s.pending == "order_id":
+                return Turn(CLARIFY, compose.clarify_question("order_id_retry"),
+                            reason="need_order_id", confidence=0.2)
+            return Turn(CLARIFY, compose.clarify_question("email", s.pending_detail),
+                        reason="need_email", confidence=0.2)
         r = router.route(text)
         tr["route"] = {"intent": r.intent, "scores": r.scores, "confidence": r.confidence,
                        "anchors": r.anchors}

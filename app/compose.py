@@ -249,6 +249,9 @@ def refund_answer(eligibility: dict, order: dict, outcome: str, refund: dict | N
 
 def clarify_question(kind: str, detail: dict | None = None) -> str:
     detail = detail or {}
+    if kind == "order_id_retry":
+        return ("I don't see an order number in that. It looks like ORD-1234 and is in the order "
+                "confirmation email — send just that, and the email address it was placed with.")
     if kind == "order_id":
         return ("I can check that for you — what's the order number? It starts with ORD- and is "
                 "on the confirmation email.")
