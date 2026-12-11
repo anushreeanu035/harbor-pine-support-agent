@@ -1,6 +1,6 @@
 """Stdlib web front end: a chat window for the customer and a handover panel.
 
-    python3 web/app.py --port 8080 --base-url http://127.0.0.1:8111
+    python3 web/server.py --port 8080 --base-url http://127.0.0.1:8111 [--host 0.0.0.0]
     open http://127.0.0.1:8080
 
 The browser gets one session per cookie; "/api/chat" and "/api/reset" are the
@@ -113,12 +113,14 @@ def main():
     global AGENT
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="bind address; 0.0.0.0 inside a container so the platform can reach it")
     ap.add_argument("--base-url", default=None)
     args = ap.parse_args()
     svc = OrderService(base_url=args.base_url) if args.base_url else OrderService()
     AGENT = Agent(svc, trace=False)
-    srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    print(f"support web app on http://127.0.0.1:{args.port} (orders at {svc.base_url})", flush=True)
+    srv = ThreadingHTTPServer((args.host, args.port), Handler)
+    print(f"support web app on http://{args.host}:{args.port} (orders at {svc.base_url})", flush=True)
     srv.serve_forever()
 
 
