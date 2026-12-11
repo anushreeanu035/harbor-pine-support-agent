@@ -28,7 +28,8 @@ INTENTS = {
     ],
     "refund_request": [
         (r"\b(refund|refunded|reimburse|reimbursement|money back)\b", 4),
-        (r"\b(want|need|get|give) (the |my |our )?(money|payment|cash) back\b", 5),
+        (r"\b(want|need|get|give|have|paid|send|like) (the |my |our )?(\d[\d,.]* ?)?"
+         r"(money|payment|cash|dollars|euros|pounds|usd|gbp|eur|quid) back\b", 5),
         (r"\b(refund) .{0,25}\b(invoice|bank transfer)\b|\b(invoice|bank transfer)\b.{0,25}\brefund\b", 5),
         (r"\b(cancel (my|the) order|i want to cancel)\b", 3),
         (r"\b(charge(d)? (me )?twice|double charge|overcharged)\b", 3),

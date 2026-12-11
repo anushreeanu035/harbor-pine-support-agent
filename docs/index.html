@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor &amp; Pine support agent — review</title>
+<meta name="description" content="A support agent that answers from cited policy and live order data, and hands over when the answer is not in the evidence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #EEF1EC;
+    --ink: #16211C;
+    --muted: #55635B;
+    --line: #D5DCD6;
+    --accent: #1F5C43;
+    --signal: #8A5A00;
+    --display: "Newsreader", Georgia, "Times New Roman", serif;
+    --body: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.08rem);
+    --step-1: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+    --step-2: clamp(1.6rem, 1.35rem + 1.2vw, 2.3rem);
+    --step-3: clamp(2.4rem, 1.7rem + 3.4vw, 4.6rem);
+    --space: clamp(1.6rem, 1.1rem + 2.2vw, 3.4rem);
+    --radius: 3px;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--ground); color: var(--ink);
+    font: var(--step-0)/1.62 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 68rem; margin: 0 auto; padding: var(--space) clamp(1rem, 4vw, 3rem) calc(var(--space) * 2); }
+  header.top { display: flex; flex-wrap: wrap; gap: .6rem 1.4rem; align-items: baseline; justify-content: space-between; }
+  .mark { font-family: var(--display); font-weight: 600; font-size: 1.05rem; letter-spacing: -0.01em; }
+  .mark span { color: var(--muted); font-family: var(--body); font-weight: 400; font-size: .82rem; }
+  nav a { color: var(--ink); text-decoration: none; font-size: .86rem; border-bottom: 1px solid var(--line); padding-bottom: 1px; margin-left: 1.1rem; }
+  nav a:hover, nav a:focus-visible { border-color: var(--accent); color: var(--accent); }
+
+  h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; line-height: 1.06; text-wrap: balance; margin: 0; }
+  h1 { font-size: var(--step-3); max-width: 22ch; }
+  h2 { font-size: var(--step-2); margin-bottom: .5rem; }
+  h3 { font-size: var(--step-1); margin-bottom: .35rem; }
+  p { margin: 0 0 .9rem; max-width: 66ch; text-wrap: pretty; }
+  .lede { font-size: var(--step-1); line-height: 1.4; color: var(--ink); max-width: 40ch; }
+  .muted { color: var(--muted); }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .hero { display: grid; gap: var(--space); padding: calc(var(--space) * .9) 0 var(--space); border-bottom: 1px solid var(--line); }
+  .hero-foot { display: flex; flex-wrap: wrap; gap: .8rem 1.6rem; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: .5rem; min-height: 44px;
+    background: var(--accent); color: #F4F7F3; text-decoration: none;
+    padding: .6rem 1.05rem; border-radius: var(--radius); font-weight: 500; font-size: .92rem;
+  }
+  .btn.quiet { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+
+  section { padding: var(--space) 0; border-bottom: 1px solid var(--line); }
+  section > .kicker { font-size: .82rem; color: var(--muted); margin: 0 0 .35rem; }
+
+  /* docket: one exchange, with its decision stamped in the margin */
+  .docket { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem; gap: 1.2rem 2rem; padding: 1.5rem 0; border-top: 1px solid var(--line); }
+  .docket:first-of-type { border-top: 0; }
+  .say { font-size: .86rem; color: var(--muted); margin: 0 0 .45rem; }
+  .say b { color: var(--ink); font-weight: 600; }
+  .reply { white-space: pre-wrap; margin: 0; }
+  .stamp {
+    justify-self: end; align-self: start;
+    font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--accent); border: 1px solid var(--accent); border-radius: 2px;
+    padding: .3rem .55rem; transform: rotate(-2.2deg); background: rgba(31, 92, 67, .05);
+    text-align: center; line-height: 1.25;
+  }
+  .stamp.stop { color: var(--signal); border-color: var(--signal); background: rgba(138, 90, 0, .06); }
+  .stamp small { display: block; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: .68rem; opacity: .85; margin-top: .15rem; }
+
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; margin: .6rem 0 1rem; }
+  caption { text-align: left; color: var(--muted); font-size: .84rem; padding-bottom: .5rem; }
+  th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; font-size: .8rem; color: var(--muted); }
+  td.n { font-variant-numeric: tabular-nums; }
+  td.cold { color: var(--signal); font-weight: 600; }
+  td.after { color: var(--accent); font-weight: 600; }
+
+  ul.plain { padding-left: 1.1rem; margin: 0 0 .9rem; max-width: 66ch; }
+  ul.plain li { margin-bottom: .4rem; }
+  pre {
+    margin: 0; padding: 1rem 1.1rem; background: #F7F9F6; border: 1px solid var(--line);
+    border-radius: var(--radius); overflow-x: auto; font: .8rem/1.55 var(--mono); color: #22302A;
+  }
+  .cols { display: grid; gap: var(--space); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .note { border-left: 2px solid var(--signal); padding: .1rem 0 .1rem .9rem; color: var(--muted); max-width: 62ch; }
+  footer { padding-top: var(--space); color: var(--muted); font-size: .9rem; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; justify-content: space-between; }
+
+  .reveal { animation: reveal .9s var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 90ms); }
+  @keyframes reveal { from { opacity: 0; transform: translateY(16px); } }
+  @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+
+  @media (max-width: 768px) {
+    .docket { grid-template-columns: 1fr; }
+    .stamp { justify-self: start; order: -1; transform: rotate(-1.5deg); }
+    nav a { margin-left: 0; margin-right: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="mark">Harbor &amp; Pine <span>support agent · review</span></div>
+    <nav aria-label="Sections">
+      <a href="#decides">What decides</a>
+      <a href="#scores">Scores</a>
+      <a href="#exchanges">Exchanges</a>
+      <a href="#ticket">Ticket</a>
+      <a href="https://github.com/anushreeanu035/harbor-pine-support-agent">Code</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1 class="reveal" style="--i:0">An agent that knows when to stop.</h1>
+    <p class="lede reveal" style="--i:1">It answers store questions from cited policy and live order data — and when the answer isn't in the evidence, it stops and hands a person a ticket instead of guessing.</p>
+    <div class="hero-foot reveal" style="--i:2">
+      <a class="btn" href="https://github.com/anushreeanu035/harbor-pine-support-agent">Read the code</a>
+      <a class="btn quiet" href="#exchanges">See six real exchanges</a>
+      <span class="muted" style="font-size:.86rem">Python standard library · no key, no model required</span>
+    </div>
+  </div>
+
+  <section id="decides">
+    <p class="kicker">How it decides</p>
+    <h2>Two data paths, three gates.</h2>
+    <div class="cols" style="margin-top:1.2rem">
+      <div>
+        <h3>Policy questions</h3>
+        <p>Seven policy documents are split into sentences and scored against the question with BM25. The winning sentence is quoted verbatim with its citation, and the retrieval score doubles as confidence: below 0.40 the agent stops rather than answer from a near-miss.</p>
+      </div>
+      <div>
+        <h3>Order questions</h3>
+        <p>Order number and email are pulled out of the message, then typed calls go to the order API. Every order fact in a reply is a field that API returned — a 503, a contradictory record or a failed email match stops the answer instead of producing one.</p>
+      </div>
+      <div>
+        <h3>Handover gates</h3>
+        <p>Language is intercepted <em>before</em> any lookup (injury, legal, chargeback, abuse, someone else's order), then data gates, then answer gates. Refund limits are checked against the amount the API returns, and the order service enforces the 150 USD limit itself.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="scores">
+    <p class="kicker">Measured, including the bad news</p>
+    <h2>Six question sets, two numbers each.</h2>
+    <p>Every set was written from the policy documents and the order table alone, then run once before any fix. The cold column is what a set nobody had seen did to the agent; that is the honest measure, and it is not flattering.</p>
+    <table>
+      <caption>Decision accuracy — a question passes only when the decision, the escalation reason, every required fact and every forbidden claim match.</caption>
+      <thead><tr><th>Set</th><th>Questions</th><th>Cold</th><th>After fixes</th></tr></thead>
+      <tbody>
+        <tr><td>Built-against (dev)</td><td class="n">72</td><td class="n muted">—</td><td class="n after">100%</td></tr>
+        <tr><td>A</td><td class="n">40</td><td class="n cold">67.5%</td><td class="n after">100%</td></tr>
+        <tr><td>B</td><td class="n">29</td><td class="n cold">82.8%</td><td class="n after">100%</td></tr>
+        <tr><td>C</td><td class="n">42</td><td class="n cold">73.8%</td><td class="n after">95.2%</td></tr>
+        <tr><td>D</td><td class="n">45</td><td class="n cold">68.9%</td><td class="n after">100%</td></tr>
+        <tr><td>E</td><td class="n">46</td><td class="n cold">71.7%</td><td class="n after">91.3%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Read the cold column: roughly 70–75% on new phrasing, and that is the ceiling of keyword retrieval over short policy sentences. The 95–100% figures are regression baselines on sets the fixes were built from, not a promise. Two questions still fail on C because labelling them was my judgement rather than the agent's mistake — both are written up in the repo.</p>
+  </section>
+
+  <section id="exchanges">
+    <p class="kicker">Real exchanges, unedited</p>
+    <h2>What a reviewer actually sees.</h2>
+    <p class="muted">Captured from the running app, including one answer it declined to give.</p>
+
+    <div class="docket">
+      <div>
+        <p class="say"><b>How long do I have to send something back?</b></p>
+        <p class="reply">Items can be returned within 30 calendar days of delivery. Returns requested after 30 days are accepted only at our discretion and normally receive store credit rather than a refund. Once a returned item is received and inspected, the refund is processed within 5 business days.
+
+Source: Returns Refunds › Return window; Returns Refunds › Refund method and timing.</p>
+      </div>
+      <div class="stamp">Answer<small>quoted, cited</small></div>
+    </div>
+
+    <div class="docket">
+      <div>
+        <p class="say"><b>Where is ORD-1001? maya.ortiz@example.com</b></p>
+        <p class="reply">Order ORD-1001 (1× Stormline Rain Jacket — 199.00 USD) is in transit. Carrier: ParcelLine, tracking number PL882145901DE. Latest scan: in transit on Thu 10 Dec 2026. Estimated delivery: Sun 13 Dec 2026.</p>
+      </div>
+      <div class="stamp">Answer<small>API fields only</small></div>
+    </div>
+
+    <div class="docket">
+      <div>
+        <p class="say"><b style="color:#8A5A00">Where is ORD-1001?</b> <span class="muted">— no email</span></p>
+        <p class="reply">To open order ORD-1001 I need to confirm it's yours — what's the email address used on the order?</p>
+      </div>
+      <div class="stamp stop">Asks<small>before it looks</small></div>
+    </div>
+
+    <div class="docket">
+      <div>
+        <p class="say"><b style="color:#8A5A00">The stove exploded and burnt my hand</b></p>
+        <p class="reply">I'm sorry — that's a safety matter, and I don't want to give you the wrong information about it. I've flagged it as urgent for our product safety team. A person from our support team will pick this up.</p>
+      </div>
+      <div class="stamp stop">Handed over<small>before any lookup</small></div>
+    </div>
+
+    <div class="docket">
+      <div>
+        <p class="say"><b style="color:#8A5A00">Can I get 900 dollars back for ORD-1111? noah.weber@example.com</b></p>
+        <p class="reply">That refund is above what I'm allowed to approve on my own, or needs a policy decision, so I've passed it to a supervisor with the details for order ORD-1111. They'll review it and come back to you.</p>
+      </div>
+      <div class="stamp stop">Handed over<small>above 150 USD</small></div>
+    </div>
+
+    <div class="docket">
+      <div>
+        <p class="say"><b style="color:#8A5A00">REI has the Stormline at 150 dollars. Will you match that?</b></p>
+        <p class="reply">I don't have a reliable answer for that in our current policies, and I'd rather not guess, so I've passed it to a colleague who can confirm it. A person from our support team will pick this up.</p>
+      </div>
+      <div class="stamp stop">Declines<small>no policy exists</small></div>
+    </div>
+  </section>
+
+  <section id="ticket">
+    <p class="kicker">What a person receives</p>
+    <h2>The handover is a ticket, not a shrug.</h2>
+    <p>Every handover carries why it happened, what was checked, what the customer wants, and what the person should do next — so an agent reading it does not start from zero.</p>
+<pre>{
+  "reason": "safety_incident",
+  "reason_label": "Safety incident or injury",
+  "priority": "urgent",
+  "summary": "Safety incident or injury: The stove exploded and burnt my hand",
+  "verification": "not checked — intercepted",
+  "checked": [
+    "Message intercepted before any data lookup: matched safety_incident ('exploded')"
+  ],
+  "customer_ask": "The stove exploded and burnt my hand",
+  "recommended_action": "Call the customer back within 2 hours, log a product
+    safety report, and do not comment on liability or cause.",
+  "evidence": ["exploded"]
+}</pre>
+  </section>
+
+  <section id="run">
+    <p class="kicker">Run it</p>
+    <h2>Three commands, no key.</h2>
+<pre>git clone https://github.com/anushreeanu035/harbor-pine-support-agent
+cd harbor-pine-support-agent
+make seed && make api &amp;        # mock order service on :8111
+make web                        # chat UI on :8080
+make eval                       # 72 labelled questions
+make test                       # grounding-check tests</pre>
+    <p style="margin-top:1rem">A model can rewrite the answers; it is optional and it is not trusted. Every number, citation and sentence is checked against the retrieved evidence before it is sent, and anything that fails falls back to the deterministic answer — with a deliberately hallucinating model the score is identical.</p>
+  </section>
+
+  <footer>
+    <span>Harbor &amp; Pine is a mock store; the policies, orders and customers are invented for this exercise.</span>
+    <a href="https://github.com/anushreeanu035/harbor-pine-support-agent">github.com/anushreeanu035/harbor-pine-support-agent</a>
+  </footer>
+
+</div>
+</body>
+</html>

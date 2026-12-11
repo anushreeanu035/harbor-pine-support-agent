@@ -289,6 +289,17 @@ be read without re-running.
 
 ---
 
+## Share it: a link for a reviewer
+
+- **The code**: the repository is public — `https://github.com/anushreeanu035/harbor-pine-support-agent`.
+- **A page to read**: `docs/index.html` is a self-contained review page (what it does, the real
+  scores including the cold ones, six unedited exchanges, and a handover ticket). It is published
+  with GitHub Pages from the `docs/` folder.
+- **The running app**: `start.sh` runs the order service and the chat UI in one process tree, so a
+  single-service host can serve it. `Dockerfile` and `render.yaml` are included — connect the repo
+  to Render (or any Docker host), and the chat UI is public with no configuration.
+  `PORT` is honoured; the mock API stays on localhost inside the container.
+
 ## The optional LLM layer, and the grounding check
 
 The agent can hand its answer to a language model to rewrite. It is off unless a
